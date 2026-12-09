@@ -10,9 +10,6 @@ Three modes, to compare on evals:
 Usage:
     from src.retrieve import retrieve
     retrieve("Who killed Fyodor Pavlovitch?", k=5, mode="hybrid+rerank")
-
-CLI (prints top 5 for each mode):
-    uv run python -m src.retrieve "question"
 """
 
 from __future__ import annotations
@@ -23,16 +20,13 @@ from functools import cache
 from typing import Any
 
 import psycopg
-from dotenv import load_dotenv
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 from psycopg import sql
 from voyageai.client import Client
 
-from src.embed import DIMENSION, ROOT, with_retries
+from src.config import DATABASE_URL, DIMENSION, EMBED_MODEL, RERANK_MODEL, with_retries
 
-EMBED_MODEL = "voyage-4"
-RERANK_MODEL = "rerank-2.5"
 TOP_N = 50  # candidates from each search, and passed to the reranker
 RRF_K = 60  # Reciprocal Rank Fusion constant
 TS_CONFIG = "english"
@@ -56,8 +50,7 @@ Result = dict[str, Any]  # {id, path, score, text}
 @cache
 def get_conn() -> psycopg.Connection[Any]:
     """One connection per process, with the keyword column and index."""
-    load_dotenv(ROOT / ".env")
-    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    conn = psycopg.connect(DATABASE_URL, autocommit=True)
     register_vector(conn)
     conn.execute(KEYWORD_SCHEMA_SQL)
     conn.execute("SELECT set_config('hnsw.ef_search', %s, false)", (str(HNSW_EF_SEARCH),))
@@ -68,7 +61,6 @@ def get_conn() -> psycopg.Connection[Any]:
 
 @cache
 def get_client() -> Client:
-    load_dotenv(ROOT / ".env")
     return Client(api_key=os.environ["VOYAGE_API_KEY"])
 
 

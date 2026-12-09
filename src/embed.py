@@ -21,27 +21,21 @@ from __future__ import annotations
 import json
 import os
 import sys
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, TypeVar
 
 import psycopg
-import voyageai
-import voyageai.error
-from dotenv import load_dotenv
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 from psycopg.types.json import Jsonb
+from voyageai.client import Client
 
-ROOT = Path(__file__).resolve().parents[1]
+from src.config import DATABASE_URL, DIMENSION, EMBED_MODEL, ROOT, with_retries
+
 IN_PATH = ROOT / "data" / "processed" / "chunks.jsonl"
 
-MODEL = "voyage-4"
-DIMENSION = 1024
 BATCH_SIZE = 128
-MAX_RETRIES = 6
-BACKOFF_BASE_SECONDS = 1.0  # waits 1, 2, 4, 8, 16, 32 s
 
 METADATA_FIELDS = ("source", "title", "author", "translator")
 
@@ -122,43 +116,14 @@ def chunks_to_embed(conn: psycopg.Connection[Any], chunks: list[Chunk]) -> list[
 # --- Step 3: Voyage embeddings ---------------------------------------------
 
 
-def is_retryable(error: voyageai.error.VoyageError) -> bool:
-    """True for rate limits (429) and server errors (5xx)."""
-    status = error.http_status
-    if isinstance(status, int):
-        return status == 429 or status >= 500
-    return isinstance(
-        error,
-        (
-            voyageai.error.RateLimitError,
-            voyageai.error.ServerError,
-            voyageai.error.ServiceUnavailableError,
-        ),
-    )
-
-
-def with_retries(call: Callable[[], T]) -> T:
-    """Run call, retrying 429/5xx errors with exponential backoff."""
-    for attempt in range(MAX_RETRIES + 1):
-        try:
-            return call()
-        except voyageai.error.VoyageError as error:
-            if not is_retryable(error) or attempt == MAX_RETRIES:
-                raise
-            wait = BACKOFF_BASE_SECONDS * 2**attempt
-            print(f"  Voyage error {error.http_status}, retry in {wait:.0f}s")
-            time.sleep(wait)
-    raise AssertionError("unreachable")
-
-
 def embed_texts(
-    client: voyageai.Client, texts: list[str], input_type: str
+    client: Client, texts: list[str], input_type: str
 ) -> tuple[list[list[float]], int]:
     """Embed texts; return (embeddings, total_tokens)."""
     result = with_retries(
         lambda: client.embed(
             texts,
-            model=MODEL,
+            model=EMBED_MODEL,
             input_type=input_type,
             output_dimension=DIMENSION,
         )
@@ -183,7 +148,7 @@ def to_row(chunk: Chunk, embedding: list[float]) -> dict[str, Any]:
 
 
 def embed_and_store(
-    conn: psycopg.Connection[Any], client: voyageai.Client, chunks: list[Chunk]
+    conn: psycopg.Connection[Any], client: Client, chunks: list[Chunk]
 ) -> int:
     """Embed chunks in batches and upsert them; return Voyage tokens used.
 
@@ -219,7 +184,7 @@ def check_table(conn: psycopg.Connection[Any], expected_rows: int) -> bool:
     return ok
 
 
-def smoke_test(conn: psycopg.Connection[Any], client: voyageai.Client) -> tuple[bool, int]:
+def smoke_test(conn: psycopg.Connection[Any], client: Client) -> tuple[bool, int]:
     """Search the smoke question; return (expected path in top 5, tokens)."""
     [query], tokens = embed_texts(client, [SMOKE_QUESTION], input_type="query")
     rows = conn.execute(
@@ -241,12 +206,10 @@ def smoke_test(conn: psycopg.Connection[Any], client: voyageai.Client) -> tuple[
 
 
 def main() -> int:
-    load_dotenv(ROOT / ".env")
-    database_url = os.environ["DATABASE_URL"]
-    client = voyageai.Client(api_key=os.environ["VOYAGE_API_KEY"])
+    client = Client(api_key=os.environ["VOYAGE_API_KEY"])
 
     chunks = load_chunks(IN_PATH)
-    with connect(database_url) as conn:
+    with connect(DATABASE_URL) as conn:
         todo = chunks_to_embed(conn, chunks)
         print(f"chunks: {len(chunks)}, to embed: {len(todo)}, "
               f"skipped: {len(chunks) - len(todo)}")
