@@ -9,9 +9,6 @@ Steps:
 3. Join the lines of each paragraph; separate paragraphs with a blank line.
 4. Turn headings into Markdown: PART -> #, Book -> ##, Chapter -> ###.
 5. Check: count parts, books and chapters and compare with the contents.
-
-Run from the repository root:
-    uv run python -m src.prepare
 """
 
 from __future__ import annotations
