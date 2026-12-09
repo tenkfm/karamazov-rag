@@ -26,6 +26,8 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | 4 | `src/retrieve.py` | Embed the question and fetch the most similar chunks |
 | 5 | `src/generate.py` | Answer the question with Claude, using retrieved chunks as context |
 
+The Footnotes section is not chunked yet.
+
 ## Data
 
 `data/raw/karamazov.txt` is the plain-text edition from [Project Gutenberg, eBook #28054](https://www.gutenberg.org/ebooks/28054), *The Brothers Karamazov*, translated by Constance Garnett. The text is in the public domain in the USA. The file keeps the Project Gutenberg start and end markers.
