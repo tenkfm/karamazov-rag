@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from functools import cache
 from typing import Any
 
@@ -42,6 +43,9 @@ CREATE INDEX IF NOT EXISTS chunks_tsv_gin_idx ON chunks USING gin (tsv);
 """).format(cfg=sql.Literal(TS_CONFIG))
 
 Result = dict[str, Any]  # {id, path, score, text}
+QueryVector = tuple[float, ...]
+Embedder = Callable[[str], QueryVector]  # question -> query embedding
+Reranker = Callable[[str, list[Result]], list[Result]]  # reorders all candidates
 
 
 # --- connections -----------------------------------------------------------
@@ -86,9 +90,8 @@ def where_clause(part: str | None, book: str | None) -> tuple[sql.Composable, di
 # --- steps -----------------------------------------------------------------
 
 
-@cache
-def embed_query(query: str) -> tuple[float, ...]:
-    """Embed the question as a Voyage query (cached per question)."""
+def embed_query_with_usage(query: str) -> tuple[QueryVector, int]:
+    """Embed the question as a Voyage query; return (vector, total_tokens)."""
     result = with_retries(
         lambda: get_client().embed(
             [query],
@@ -97,15 +100,25 @@ def embed_query(query: str) -> tuple[float, ...]:
             output_dimension=DIMENSION,
         )
     )
-    return tuple(float(x) for x in result.embeddings[0])
+    return tuple(float(x) for x in result.embeddings[0]), result.total_tokens
+
+
+@cache
+def embed_query(query: str) -> QueryVector:
+    """Embed the question as a Voyage query (cached per question in memory)."""
+    return embed_query_with_usage(query)[0]
 
 
 def vector_search(
-    query: str, part: str | None = None, book: str | None = None, n: int = TOP_N
+    query: str,
+    part: str | None = None,
+    book: str | None = None,
+    n: int = TOP_N,
+    embed: Embedder = embed_query,
 ) -> list[Result]:
     """Top-n chunks by cosine distance; score = cosine similarity."""
     filters, params = where_clause(part, book)
-    params |= {"q": Vector(list(embed_query(query))), "n": n}
+    params |= {"q": Vector(list(embed(query))), "n": n}
     query_sql = sql.SQL("""
         SELECT id, path, text, 1 - (embedding <=> %(q)s) AS score
         FROM chunks
@@ -172,10 +185,15 @@ def rrf_fuse(*ranked_lists: list[Result], k: int = RRF_K) -> list[Result]:
     return [{**by_id[i], "score": scores[i]} for i in ordered]
 
 
-def rerank(query: str, candidates: list[Result], k: int) -> list[Result]:
-    """Rerank candidates with Voyage; score = relevance_score."""
+def rerank_with_usage(
+    query: str, candidates: list[Result], k: int | None = None
+) -> tuple[list[Result], int]:
+    """Rerank candidates with Voyage; score = relevance_score.
+
+    Returns (top-k candidates, or all if k is None; total_tokens).
+    """
     if not candidates:
-        return []
+        return [], 0
     result = with_retries(
         lambda: get_client().rerank(
             query,
@@ -189,7 +207,40 @@ def rerank(query: str, candidates: list[Result], k: int) -> list[Result]:
         index: int = r.index  # pyright: ignore[reportUnknownMemberType]
         score: float = r.relevance_score  # pyright: ignore[reportUnknownMemberType]
         ranked.append({**candidates[index], "score": float(score)})
-    return ranked
+    return ranked, result.total_tokens
+
+
+def rerank(query: str, candidates: list[Result], k: int | None = None) -> list[Result]:
+    """Rerank candidates with Voyage and keep the top k (all if k is None)."""
+    return rerank_with_usage(query, candidates, k)[0]
+
+
+def retrieve_candidates(
+    query: str,
+    mode: str = "hybrid+rerank",
+    part: str | None = None,
+    book: str | None = None,
+    *,
+    embed: Embedder = embed_query,
+    reranker: Reranker = rerank,
+) -> list[Result]:
+    """Full ranked candidate list of a mode, up to TOP_N, before the top-k cut.
+
+    hybrid+rerank reorders the same TOP_N candidates as hybrid.
+    embed and reranker can be replaced, e.g. by cached versions in evals.
+    """
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
+
+    vector = vector_search(query, part, book, embed=embed)
+    if mode == "vector":
+        return vector
+
+    fused = rrf_fuse(vector, keyword_search(query, part, book))[:TOP_N]
+    if mode == "hybrid":
+        return fused
+
+    return reranker(query, fused)
 
 
 def retrieve(
@@ -200,18 +251,7 @@ def retrieve(
     book: str | None = None,
 ) -> list[Result]:
     """Return the top-k chunks for query: [{id, path, score, text}]."""
-    if mode not in MODES:
-        raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
-
-    vector = vector_search(query, part, book)
-    if mode == "vector":
-        return vector[:k]
-
-    fused = rrf_fuse(vector, keyword_search(query, part, book))[:TOP_N]
-    if mode == "hybrid":
-        return fused[:k]
-
-    return rerank(query, fused, k)
+    return retrieve_candidates(query, mode, part, book)[:k]
 
 
 # --- CLI -------------------------------------------------------------------

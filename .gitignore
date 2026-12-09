@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# eval caches (query embeddings, rerank results)
+evals/cache/
