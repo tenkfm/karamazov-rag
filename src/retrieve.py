@@ -1,6 +1,6 @@
 """Retrieve chunks of The Brothers Karamazov for RAG.
 
-Three modes, to compare on evals:
+Four modes, compared on evals (see evals/run_evals.py):
 
 - vector:         top-N by cosine distance to the Voyage query embedding
 - hybrid:         vector + Postgres full-text search, merged with
@@ -8,9 +8,12 @@ Three modes, to compare on evals:
 - hybrid+rerank:  top-N after fusion, reranked by Voyage rerank-2.5
 - vector+rerank:  top-N by vector search, reranked by Voyage rerank-2.5
 
+vector+rerank is the default: on the evals it ties with hybrid+rerank on
+recall@5 and has a higher recall@50, without the keyword search.
+
 Usage:
     from src.retrieve import retrieve
-    retrieve("Who killed Fyodor Pavlovitch?", k=5, mode="hybrid+rerank")
+    retrieve("Who killed Fyodor Pavlovitch?", k=5)
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ KEYWORD_OPERATOR = "or"  # "or": any word matches; "and": all words must match
 HNSW_EF_SEARCH = 100  # must be >= TOP_N, default 40 would cap results
 
 MODES = ("vector", "hybrid", "hybrid+rerank", "vector+rerank")
+DEFAULT_MODE = "vector+rerank"
 
 KEYWORD_SCHEMA_SQL = sql.SQL("""
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS tsv tsvector
@@ -218,7 +222,7 @@ def rerank(query: str, candidates: list[Result], k: int | None = None) -> list[R
 
 def retrieve_candidates(
     query: str,
-    mode: str = "hybrid+rerank",
+    mode: str = DEFAULT_MODE,
     part: str | None = None,
     book: str | None = None,
     *,
@@ -250,7 +254,7 @@ def retrieve_candidates(
 def retrieve(
     query: str,
     k: int = 5,
-    mode: str = "hybrid+rerank",
+    mode: str = DEFAULT_MODE,
     part: str | None = None,
     book: str | None = None,
 ) -> list[Result]:
