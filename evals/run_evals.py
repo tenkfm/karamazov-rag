@@ -70,8 +70,8 @@ class Usage:
     rerank_cache_hits: int = 0
 
 
-def load_cache(path: Path, read: bool) -> dict[str, Any]:
-    if not read or not path.exists():
+def load_cache(path: Path) -> dict[str, Any]:
+    if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -85,18 +85,21 @@ class CachedVoyage:
     """Query embeddings and reranks backed by JSON files.
 
     Each distinct request counts once per run: as a cache hit if it was
-    in the cache file, or as an API call otherwise.
+    in the cache file, or as an API call otherwise. With read_cache=False
+    every request goes to the API, and its result replaces the cached one;
+    other cache entries are kept.
     """
 
     def __init__(self, read_cache: bool) -> None:
-        self.embeddings: dict[str, list[float]] = load_cache(EMBED_CACHE_PATH, read_cache)
-        self.reranks: dict[str, list[list[Any]]] = load_cache(RERANK_CACHE_PATH, read_cache)
+        self.read_cache = read_cache
+        self.embeddings: dict[str, list[float]] = load_cache(EMBED_CACHE_PATH)
+        self.reranks: dict[str, list[list[Any]]] = load_cache(RERANK_CACHE_PATH)
         self.seen: set[str] = set()
         self.usage = Usage()
 
     def embed(self, query: str) -> QueryVector:
         key = f"{EMBED_MODEL}|{DIMENSION}|{query}"
-        if key not in self.embeddings:
+        if key not in self.seen and (not self.read_cache or key not in self.embeddings):
             vector, tokens = embed_query_with_usage(query)
             self.embeddings[key] = list(vector)
             self.usage.embed_tokens += tokens
@@ -109,7 +112,7 @@ class CachedVoyage:
     def rerank(self, query: str, candidates: list[Result]) -> list[Result]:
         ids = sorted(c["id"] for c in candidates)
         key = f"{RERANK_MODEL}|{query}|{','.join(ids)}"
-        if key not in self.reranks:
+        if key not in self.seen and (not self.read_cache or key not in self.reranks):
             ranked, tokens = rerank_with_usage(query, candidates)
             self.reranks[key] = [[r["id"], r["score"]] for r in ranked]
             self.usage.rerank_tokens += tokens

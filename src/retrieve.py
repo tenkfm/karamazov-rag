@@ -6,6 +6,7 @@ Three modes, to compare on evals:
 - hybrid:         vector + Postgres full-text search, merged with
                   Reciprocal Rank Fusion
 - hybrid+rerank:  top-N after fusion, reranked by Voyage rerank-2.5
+- vector+rerank:  top-N by vector search, reranked by Voyage rerank-2.5
 
 Usage:
     from src.retrieve import retrieve
@@ -34,7 +35,7 @@ TS_CONFIG = "english"
 KEYWORD_OPERATOR = "or"  # "or": any word matches; "and": all words must match
 HNSW_EF_SEARCH = 100  # must be >= TOP_N, default 40 would cap results
 
-MODES = ("vector", "hybrid", "hybrid+rerank")
+MODES = ("vector", "hybrid", "hybrid+rerank", "vector+rerank")
 
 KEYWORD_SCHEMA_SQL = sql.SQL("""
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS tsv tsvector
@@ -226,7 +227,8 @@ def retrieve_candidates(
 ) -> list[Result]:
     """Full ranked candidate list of a mode, up to TOP_N, before the top-k cut.
 
-    hybrid+rerank reorders the same TOP_N candidates as hybrid.
+    hybrid+rerank reorders the same TOP_N candidates as hybrid,
+    vector+rerank the same TOP_N candidates as vector.
     embed and reranker can be replaced, e.g. by cached versions in evals.
     """
     if mode not in MODES:
@@ -235,6 +237,8 @@ def retrieve_candidates(
     vector = vector_search(query, part, book, embed=embed)
     if mode == "vector":
         return vector
+    if mode == "vector+rerank":
+        return reranker(query, vector)
 
     fused = rrf_fuse(vector, keyword_search(query, part, book))[:TOP_N]
     if mode == "hybrid":
