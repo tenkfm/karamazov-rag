@@ -18,27 +18,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
 
 import psycopg
 
-from src.config import DATABASE_URL, ROOT
+from src.config import DATABASE_URL, ROOT, normalize
 
 DEFAULT_PATH = ROOT / "evals" / "questions.jsonl"
 
-# Typographic variants folded together, so a quote typed with straight
-# quotes still matches the book's curly ones.
-CHAR_MAP = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "_": ""})
-
 Question = dict[str, Any]
-
-
-def normalize(text: str) -> str:
-    """Lowercase, collapse whitespace, fold quote marks, drop _italic_ marks."""
-    return re.sub(r"\s+", " ", text.translate(CHAR_MAP)).strip().casefold()
 
 
 def load_chunk_texts() -> dict[str, str]:

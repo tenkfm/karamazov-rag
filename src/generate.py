@@ -2,11 +2,15 @@
 
 Steps: retrieve the top-k chunks (src.retrieve, default mode), number
 them as passages, ask Claude to answer only from those passages and cite
-them, then map the cited passage numbers back to chunk ids.
+them, map the cited passage numbers back to chunk ids, then check that
+every quote in the answer occurs in a cited passage.
 
 Claude knows the novel well, so the prompt forbids answering from memory:
 if the passages do not contain the answer, it says so and sets
-answerable to false.
+answerable to false. The prompt is the main guard; the quote check is
+the one done in code. An answer with a quote not found in its cited
+passages has quotes_verified=False. Claims without quotes are not
+checked here (evals/run_gen_evals.py has an LLM judge for that).
 
 Usage:
     from src.generate import answer_question
@@ -19,13 +23,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
+from collections.abc import Callable
 from functools import cache
 from typing import Any
 
 import anthropic
 
-from src.config import with_retries
+from src.config import normalize, with_retries
 from src.retrieve import DEFAULT_MODE, MODES, Result, retrieve
 
 K = 5  # passages given to Claude
@@ -34,6 +40,16 @@ MODEL = "claude-opus-5-5"
 EFFORT = "medium"
 MAX_TOKENS = 8000  # includes adaptive thinking
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+# Quote check. A quote is text in double quotes; "..." or "…" inside it
+# skips words. Quote marks are ignored when comparing, because a quote
+# inside a quote may turn "..." into '...'.
+QUOTE_RE = re.compile(r'["“]([^"“”]+)["”]')
+ELLIPSIS_RE = re.compile(r"\.\.\.|…")
+QUOTE_MARKS_RE = re.compile(r"['\"]")  # after normalize, which folds curly ones
+QUOTE_EDGES = " .,;:!?'\"—-"
+MIN_QUOTE_CHARS = 4  # shorter pieces are not checked
+QUOTE_STATUSES = ("cited", "uncited", "not_found")
 
 SYSTEM_PROMPT = """\
 You answer questions about Fyodor Dostoyevsky's novel The Brothers \
@@ -44,10 +60,12 @@ search system for this question.
 Answer only from these passages. You may know the novel well, but do not \
 use that knowledge: the reader needs an answer they can check in the \
 passages shown. If the passages do not contain the answer, say so plainly \
-in one or two sentences, set "answerable" to false and cite nothing; do \
-not guess and do not fill the gap from memory. If they contain only part \
-of the answer, give that part, say what is missing, and set "answerable" \
-to true.
+in one or two sentences and set "answerable" to false; do not guess and \
+do not fill the gap from memory. If you also say what the passages do \
+cover, cite it like any other statement. If the question assumes \
+something the passages contradict, say so and cite them. If they contain \
+only part of the answer, give that part, say what is missing, and set \
+"answerable" to true.
 
 Write a short, direct answer: one to four sentences, in plain English. \
 After each statement, put the numbers of the passages that support it in \
@@ -77,6 +95,8 @@ OUTPUT_SCHEMA: dict[str, Any] = {
 }
 
 Answer = dict[str, Any]  # {question, answer, answerable, citations, passages, ...}
+QuoteCheck = dict[str, str]  # {quote, status}
+ClaudeReply = tuple[dict[str, Any] | None, str, int, int]  # output, stop_reason, tokens in, out
 
 
 @cache
@@ -97,18 +117,25 @@ def build_prompt(question: str, passages: list[Result]) -> str:
     return USER_TEMPLATE.format(passages="\n\n".join(blocks), question=question)
 
 
-def ask_claude(prompt: str) -> tuple[dict[str, Any] | None, str, int, int]:
-    """One request. Returns (parsed output or None, stop_reason, input, output tokens)."""
+def ask_claude(
+    prompt: str,
+    system: str = SYSTEM_PROMPT,
+    schema: dict[str, Any] = OUTPUT_SCHEMA,
+    effort: str = EFFORT,
+) -> ClaudeReply:
+    """One request with JSON output. Returns (parsed output or None,
+    stop_reason, input tokens, output tokens). The evals judge reuses it
+    with its own system prompt and schema."""
     response = with_retries(
         lambda: get_client().beta.messages.create(
             model=MODEL,
             max_tokens=MAX_TOKENS,
             betas=[FALLBACK_BETA],
             fallbacks="default",
-            system=SYSTEM_PROMPT,
+            system=system,
             output_config={
-                "effort": EFFORT,
-                "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
+                "effort": effort,
+                "format": {"type": "json_schema", "schema": schema},
             },
             messages=[{"role": "user", "content": prompt}],
         )
@@ -135,6 +162,72 @@ def resolve_citations(numbers: list[int], passages: list[Result]) -> tuple[list[
     return cited, invalid
 
 
+def for_quotes(text: str) -> str:
+    """Normalized text without quote marks."""
+    return QUOTE_MARKS_RE.sub("", normalize(text))
+
+
+def quote_pieces(quote: str) -> list[str]:
+    """Parts of a quote between ellipses, long enough to check."""
+    pieces = (for_quotes(piece).strip(QUOTE_EDGES) for piece in ELLIPSIS_RE.split(quote))
+    return [piece for piece in pieces if len(piece) >= MIN_QUOTE_CHARS]
+
+
+def check_quotes(answer: str, cited: list[Result], passages: list[Result]) -> list[QuoteCheck]:
+    """Each quoted phrase: "cited" if it occurs in a cited passage,
+    "uncited" if only in another passage shown, "not_found" otherwise."""
+    cited_texts = [for_quotes(c["text"]) for c in cited]
+    shown_texts = [for_quotes(p["text"]) for p in passages]
+    checks: list[QuoteCheck] = []
+    for quote in QUOTE_RE.findall(answer):
+        pieces = quote_pieces(quote)
+        if not pieces:
+            continue
+        if all(any(piece in text for text in cited_texts) for piece in pieces):
+            status = "cited"
+        elif all(any(piece in text for text in shown_texts) for piece in pieces):
+            status = "uncited"
+        else:
+            status = "not_found"
+        checks.append({"quote": quote, "status": status})
+    return checks
+
+
+def answer_from_passages(
+    question: str,
+    passages: list[Result],
+    *,
+    ask: Callable[[str], ClaudeReply] = ask_claude,
+) -> Answer:
+    """Answer the question from the given passages.
+
+    Returns {question, answer, answerable, citations: [{n, id, path, ...}],
+    invalid_citations, quotes: [{quote, status}], quotes_verified,
+    passages, stop_reason, input_tokens, output_tokens}. answer is None
+    if Claude refused or ran out of tokens. ask can be replaced, e.g. by a
+    cached version in evals.
+    """
+    output, stop_reason, n_in, n_out = ask(build_prompt(question, passages))
+    if output is None:
+        cited, invalid, quotes = [], [], []
+    else:
+        cited, invalid = resolve_citations(output["citations"], passages)
+        quotes = check_quotes(output["answer"], cited, passages)
+    return {
+        "question": question,
+        "answer": output["answer"] if output else None,
+        "answerable": output["answerable"] if output else None,
+        "citations": cited,
+        "invalid_citations": invalid,
+        "quotes": quotes,
+        "quotes_verified": all(q["status"] == "cited" for q in quotes),
+        "passages": passages,
+        "stop_reason": stop_reason,
+        "input_tokens": n_in,
+        "output_tokens": n_out,
+    }
+
+
 def answer_question(
     question: str,
     k: int = K,
@@ -142,29 +235,9 @@ def answer_question(
     part: str | None = None,
     book: str | None = None,
 ) -> Answer:
-    """Retrieve k passages and answer the question from them.
-
-    Returns {question, answer, answerable, citations: [{n, id, path, ...}],
-    invalid_citations, passages, stop_reason, input_tokens, output_tokens}.
-    answer is None if Claude refused or ran out of tokens.
-    """
+    """Retrieve k passages and answer the question from them."""
     passages = retrieve(question, k=k, mode=mode, part=part, book=book)
-    output, stop_reason, n_in, n_out = ask_claude(build_prompt(question, passages))
-    if output is None:
-        cited, invalid = [], []
-    else:
-        cited, invalid = resolve_citations(output["citations"], passages)
-    return {
-        "question": question,
-        "answer": output["answer"] if output else None,
-        "answerable": output["answerable"] if output else None,
-        "citations": cited,
-        "invalid_citations": invalid,
-        "passages": passages,
-        "stop_reason": stop_reason,
-        "input_tokens": n_in,
-        "output_tokens": n_out,
-    }
+    return answer_from_passages(question, passages)
 
 
 # --- CLI -------------------------------------------------------------------
@@ -184,6 +257,13 @@ def print_answer(result: Answer) -> None:
         print(f" {mark}[{n}] {p['path']:34} {p['id']}")
     if result["invalid_citations"]:
         print(f"WARNING: invalid citation numbers {result['invalid_citations']}")
+    for q in result["quotes"]:
+        if q["status"] != "cited":
+            where = "only in an uncited passage" if q["status"] == "uncited" else "in no passage"
+            print(f"WARNING: quote found {where}: {q['quote']!r}")
+    if result["quotes"]:
+        verified = sum(q["status"] == "cited" for q in result["quotes"])
+        print(f"quotes verified: {verified}/{len(result['quotes'])}")
     print(f"\nAnthropic tokens: input {result['input_tokens']:,}, "
           f"output {result['output_tokens']:,}")
 

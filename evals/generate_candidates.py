@@ -22,8 +22,8 @@ from typing import Any
 import anthropic
 import psycopg
 
-from evals.add_gold import find_gold, load_chunk_texts, normalize, write_jsonl
-from src.config import DATABASE_URL, ROOT, with_retries
+from evals.add_gold import find_gold, load_chunk_texts, write_jsonl
+from src.config import DATABASE_URL, ROOT, normalize, with_retries
 
 OUT_PATH = ROOT / "evals" / "candidates.jsonl"
 

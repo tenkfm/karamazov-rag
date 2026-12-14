@@ -6,6 +6,7 @@ Loads .env from the repository root on import.
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -24,10 +25,19 @@ EMBED_MODEL = "voyage-4"
 DIMENSION = 1024
 RERANK_MODEL = "rerank-2.5"
 
+# Typographic variants folded together, so a quote typed with straight
+# quotes still matches the book's curly ones.
+CHAR_MAP = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "_": ""})
+
 MAX_RETRIES = 6
 BACKOFF_BASE_SECONDS = 1.0  # waits 1, 2, 4, 8, 16, 32 s
 
 T = TypeVar("T")
+
+
+def normalize(text: str) -> str:
+    """Lowercase, collapse whitespace, fold quote marks, drop _italic_ marks."""
+    return re.sub(r"\s+", " ", text.translate(CHAR_MAP)).strip().casefold()
 
 
 def error_status(error: Exception) -> int | None:

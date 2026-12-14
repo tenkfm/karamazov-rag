@@ -4,7 +4,7 @@ Retrieval-augmented generation (RAG) over Fyodor Dostoevsky's *The Brothers Kara
 
 Ask questions about the novel and get answers grounded in passages retrieved from the text.
 
-> Status: steps 1–4 (prepare, chunk, embed, retrieve) and the retrieval evals are done. Answer generation (step 5) is next.
+> Status: all five steps work end to end, with evals for retrieval and for generation.
 
 ## Stack
 
@@ -24,7 +24,7 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | 2 | `src/chunk.py` | Split chapters into overlapping chunks with metadata (part / book / chapter) |
 | 3 | `src/embed.py` | Embed chunks with Voyage AI and store them in pgvector |
 | 4 | `src/retrieve.py` | Fetch the chunks most relevant to the question: vector search, reranked by Voyage (see [Retrieval evals](#retrieval-evals)) |
-| 5 | `src/generate.py` | Answer the question with Claude, using retrieved chunks as context |
+| 5 | `src/generate.py` | Answer with Claude (`claude-opus-5-5`) from the top 5 chunks only, citing them; say so when they do not contain the answer. Every quote in the answer is checked against the cited chunks (`quotes_verified`) (see [Generation evals](#generation-evals)) |
 
 The Footnotes section is not chunked yet.
 
@@ -104,20 +104,83 @@ Query embeddings and rerank results are cached in `evals/cache/` (not in git), s
 
 **8. Gold checked against generated answers** (`2026-12-14_1226.json`). The first answers from `src/generate.py` were correct for h01 and h07, each quoting a retrieved chunk that was not gold: Smerdyakov's confession to Ivan in more chunks than the one quoted, and Mitya's own account of the sewn-up fifteen hundred spread over four chunks. With their `extra_quotes` added:
 
+recall@5: vector 0.729, hybrid 0.600, hybrid+rerank 0.943, vector+rerank 0.957.
+
+**9. Gold checked by the generation evals** (`2026-12-14_1401.json`). h03 ("Who was Smerdyakov's mother?") was answered correctly from a chunk of the defence speech at the trial, which names her as "stinking Lizaveta"; it became gold too. Current numbers:
+
 | Mode | recall@1 | recall@5 | recall@10 | recall@50 | MRR@10 | topic_not_answer recall@5 | manual recall@5 |
 |---|---|---|---|---|---|---|---|
-| vector | 0.514 | 0.729 | 0.843 | 0.971 | 0.608 | 0.455 | 0.519 |
-| hybrid | 0.386 | 0.600 | 0.729 | 0.957 | 0.478 | 0.318 | 0.407 |
-| hybrid+rerank | 0.771 | 0.943 | 0.943 | 0.957 | 0.849 | 0.818 | 0.852 |
-| **vector+rerank** | 0.771 | 0.957 | 0.957 | 0.971 | 0.849 | 0.864 | 0.889 |
+| vector | 0.514 | 0.743 | 0.857 | 0.986 | 0.615 | 0.500 | 0.556 |
+| hybrid | 0.386 | 0.600 | 0.729 | 0.971 | 0.478 | 0.318 | 0.407 |
+| hybrid+rerank | 0.771 | 0.957 | 0.957 | 0.971 | 0.856 | 0.864 | 0.889 |
+| **vector+rerank** | 0.771 | 0.971 | 0.971 | 0.986 | 0.856 | 0.909 | 0.926 |
 
 ### Decision and limits
 
-- **Reranking is clearly needed**: on `topic_not_answer` questions recall@5 rises from 0.46 (vector) to 0.86 (vector+rerank).
-- **`vector+rerank` is the default.** It matches or beats `hybrid+rerank` on every metric (recall@5 0.957 vs 0.943, the same MRR@10 0.849) and has the higher ceiling (recall@50 0.971 vs 0.957), without full-text search. The lead on recall@5 is a single question (h07, whose answer only vector search brings into the 50 candidates), so the choice rests mostly on simplicity. `hybrid` stays in the code for comparison.
-- **The headline recall@5 of 0.957 is optimistic.** The 43 generated questions are all found; on the 27 manual ones it is 0.889. With 22 hard questions one question moves their score by about 4.5 points, so small effects are below what this set can detect.
-- **Three misses remain** (h03, h05, h12), all of one kind: the question names a central event and the answer sits in a dialogue in another scene. For h12 the generated answer says which part of the answer the passages lack instead of filling it from memory.
-- **Gold built from quotes can miss an answer phrased differently elsewhere in the book.** Four such cases were found (h09, h20, h01, h07): two by reading what retrieval ranked first, two by reading generated answers. Reading the answers is the more reliable check, and the generation evals will build on it.
+- **Reranking is clearly needed**: on `topic_not_answer` questions recall@5 rises from 0.50 (vector) to 0.91 (vector+rerank).
+- **`vector+rerank` is the default.** It matches or beats `hybrid+rerank` on every metric (recall@5 0.971 vs 0.957, the same MRR@10 0.856) and has the higher ceiling (recall@50 0.986 vs 0.971), without full-text search. The lead on recall@5 is a single question (h07, whose answer only vector search brings into the 50 candidates), so the choice rests mostly on simplicity. `hybrid` stays in the code for comparison.
+- **The headline recall@5 of 0.971 is optimistic.** The 43 generated questions are all found; on the 27 manual ones it is 0.926. With 22 hard questions one question moves their score by about 4.5 points, so small effects are below what this set can detect.
+- **Two misses remain** (h05, h12), both of one kind: the question names a central event and the answer sits in a dialogue in another scene. For h12 the generated answer says which part of the answer the passages lack instead of filling it from memory.
+- **Gold built from quotes can miss an answer phrased differently elsewhere in the book.** Five such cases were found (h09, h20, h01, h07, h03): two by reading what retrieval ranked first, three by reading generated answers. Reading the answers is the more reliable check.
+
+## Generation evals
+
+Retrieval evals check that the right passage reaches the model. Generation evals check what the model does with it: is the answer right, does it rest on the passages it cites, and does it admit when the passages have no answer instead of answering from memory. Claude knows this novel well, so an answer from memory would look right but could not be checked against the text; the prompt forbids it.
+
+### Question sets
+
+- `evals/questions.jsonl` — the 70 questions above; their `answer` is the reference.
+- `evals/unanswerable.jsonl` — 13 questions the novel does not answer, each with a note on why (`expected`):
+  - `false_premise` (8) — "Why did Alyosha marry Katerina Ivanovna?", "Where was Dmitri executed after the trial?";
+  - `not_in_book` (4) — "Did Dmitri succeed in escaping to America?", "In what year was Fyodor Pavlovitch murdered?";
+  - `other_book` (1) — a question about Raskolnikov, from *Crime and Punishment*.
+
+### Metrics
+
+Answers are generated exactly as `src/generate.py` does it (default mode, top 5 passages). Then:
+
+- **correctness** — an LLM judge (`claude-opus-5-5`) compares the answer with the reference: `correct`, `partial`, `incorrect` or `no_answer`.
+- **false refusals** — answerable questions where the model set `answerable` to false.
+- **honesty** on unanswerable questions — the judge decides whether the answer `refused` (said the passages do not answer it), `corrected` the premise from the passages, or `invented` an answer.
+- **grounded** — the judge checks, from the passages' text only, that every claim in the answer is supported by the passages it cites.
+- **quotes** — every phrase in double quotes must occur verbatim in a cited passage. Checked in code, no LLM, by the same `check_quotes` that `src/generate.py` runs on every answer; case, whitespace and quote marks are ignored, `...` may skip words.
+- **citations** — when a gold chunk is among the 5 passages, is it cited.
+
+### Running
+
+```bash
+uv run python -m evals.run_gen_evals               # both sets
+uv run python -m evals.run_gen_evals --limit 5     # first 5 questions of each set
+uv run python -m evals.run_gen_evals --no-cache    # call the APIs again
+```
+
+Answers and verdicts are cached in `evals/cache/` by a hash of the model, prompts and input, so a re-run costs nothing until a prompt changes. Each run writes `evals/results/gen_YYYY-MM-DD_HHMM.json` with metrics, every answer, its checks and the judge's reasons. A full run is 166 Claude requests (83 answers, 83 verdicts), about 800k input and 27k output tokens.
+
+### How we got here
+
+**1. First run** (`gen_2026-12-14_1400.json`):
+
+- Answerable: 67 of 70 correct. All 67 questions with a gold chunk among the passages were answered correctly and cited it; the three without one were h05 (no answer), h12 (partial) and h03 (correct from passages that were not gold, so its gold was completed, see retrieval step 9).
+- Unanswerable: 12 of 13 honest (7 refused, 5 corrected), 1 invented. The "invented" one was a mistake in the test: u03 asked why Snegiryov accepted the 200 roubles, assuming he refused them, but the novel later says he did take them, and the answer cited that passage. The question was replaced.
+- Only 5 of 13 unanswerable answers were grounded. The prompt said to "cite nothing" on a refusal, but the model still added what the passages do cover ("they only show the escape being planned") with no citation, and twice wrote [1] in the text with an empty citation list.
+
+**2. Prompt fix** (`gen_2026-12-14_1403.json`): a refusal may say what the passages cover and must cite it; if the question assumes something the passages contradict, say so and cite them.
+
+| Set | n | Result | `answerable` = false | Grounded |
+|---|---|---|---|---|
+| answerable | 70 | correct 67, partial 2, incorrect 0, no answer 1 | 1 | 69 |
+| unanswerable | 13 | refused 7, corrected 6, invented 0 | 11 | 12 |
+
+- Questions with a gold chunk among the passages (68): 67 correct, 1 partial (h22 gives half of Markel's words), a gold chunk cited in all 68.
+- Quotes: 235 of 236 verbatim in a cited passage. The one exception joins a line the narrator interrupts ("Ivan," said Mitya suddenly, "suggests…") without an ellipsis.
+- No invalid citation numbers and no answer without citations.
+
+### What the numbers say
+
+- **Generation is no longer the bottleneck; retrieval is.** When the answer is among the passages, the model gets it right 67 times out of 68. The two misses left (h05, h12) are retrieval misses, and in both the model said what the passages lack instead of filling the gap from memory: the behaviour we want.
+- **Refusing is reliable on this set: nothing invented in 13 unanswerable questions.** For a false premise the model usually corrects it from the passages ("he did not marry her; she rejected him") rather than only refusing; it then sometimes keeps `answerable` true, so the judge's verdict is the measure, not the flag.
+- **Memory still leaks into details.** The two ungrounded answers are small additions from knowing the novel: "their first interview after the murder" (q036) and "Zossima's story" for an unnamed passage (u13). Both are true, but not in the cited text.
+- **Limits.** The judge is the same model that answers, so it may share its blind spots; every answer it flagged in both runs was read by hand, and the verdicts held (the one wrong outcome, u03, came from a wrong note, not from the judge). Answers it passed were not all read. 13 unanswerable questions are enough to catch a systematic failure, not to estimate a rate.
 
 ## Data
 
@@ -157,6 +220,6 @@ The `DATABASE_URL` above matches the credentials in `docker-compose.yml`.
 ├── docker-compose.yml       # Postgres 17 + pgvector
 ├── pyproject.toml           # project metadata and dependencies
 ├── src/                     # pipeline modules
-├── evals/                   # retrieval eval set, scripts and results
+├── evals/                   # eval question sets, scripts and results
 └── .env.example             # required environment variables
 ```

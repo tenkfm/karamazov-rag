@@ -243,9 +243,9 @@ def git_state() -> dict[str, Any]:
     return {"git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain"))}
 
 
-def results_path(now: datetime) -> Path:
-    """evals/results/YYYY-MM-DD_HHMM.json, with -2, -3... if taken."""
-    base = now.strftime("%Y-%m-%d_%H%M")
+def results_path(now: datetime, prefix: str = "") -> Path:
+    """evals/results/{prefix}YYYY-MM-DD_HHMM.json, with -2, -3... if taken."""
+    base = prefix + now.strftime("%Y-%m-%d_%H%M")
     path = RESULTS_DIR / f"{base}.json"
     n = 2
     while path.exists():
