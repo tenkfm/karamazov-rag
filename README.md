@@ -100,22 +100,24 @@ Query embeddings and rerank results are cached in `evals/cache/` (not in git), s
 
 **6. More hard questions.** 24 more `topic_not_answer` and `paraphrase` questions (h10–h33) were drafted with exact quotes and scored before review: vector 0.667, hybrid 0.500, both rerank modes 0.917 recall@5. Most turned out easier than h01–h09 because they contain rare names; only h12 was a real miss. Review fixed one answer and one gold set and dropped six questions: two duplicates of existing ones, two whose answer is repeated in several places in the book (gold hard to mark fully), two that added nothing. 18 went into the set.
 
-**7. Final set: 70 questions** — 24 keyword, 24 paraphrase, 22 topic_not_answer; 43 generated, 27 manual (`2026-12-13_1742.json`):
+**7. Set of 70 questions** — 24 keyword, 24 paraphrase, 22 topic_not_answer; 43 generated, 27 manual (`2026-12-13_1742.json`): both rerank modes reached recall@5 0.929 (MRR@10 0.842 for hybrid+rerank, 0.839 for vector+rerank); five misses: h01, h03, h05, h07, h12.
+
+**8. Gold checked against generated answers** (`2026-12-14_1226.json`). The first answers from `src/generate.py` were correct for h01 and h07, each quoting a retrieved chunk that was not gold: Smerdyakov's confession to Ivan in more chunks than the one quoted, and Mitya's own account of the sewn-up fifteen hundred spread over four chunks. With their `extra_quotes` added:
 
 | Mode | recall@1 | recall@5 | recall@10 | recall@50 | MRR@10 | topic_not_answer recall@5 | manual recall@5 |
 |---|---|---|---|---|---|---|---|
-| vector | 0.514 | 0.714 | 0.829 | 0.971 | 0.600 | 0.409 | 0.481 |
-| hybrid | 0.386 | 0.586 | 0.714 | 0.943 | 0.471 | 0.273 | 0.370 |
-| hybrid+rerank | 0.771 | 0.929 | 0.929 | 0.943 | 0.842 | 0.773 | 0.815 |
-| **vector+rerank** | 0.771 | 0.929 | 0.929 | 0.971 | 0.839 | 0.773 | 0.815 |
+| vector | 0.514 | 0.729 | 0.843 | 0.971 | 0.608 | 0.455 | 0.519 |
+| hybrid | 0.386 | 0.600 | 0.729 | 0.957 | 0.478 | 0.318 | 0.407 |
+| hybrid+rerank | 0.771 | 0.943 | 0.943 | 0.957 | 0.849 | 0.818 | 0.852 |
+| **vector+rerank** | 0.771 | 0.957 | 0.957 | 0.971 | 0.849 | 0.864 | 0.889 |
 
 ### Decision and limits
 
-- **Reranking is clearly needed**: on `topic_not_answer` questions recall@5 rises from 0.41 to 0.77.
-- **`vector+rerank` is the default.** It ties with `hybrid+rerank` (MRR@10 differs by 0.003, one question one place) and has the higher ceiling (recall@50 0.971 vs 0.943) without full-text search. The tie means the choice rests on simplicity, not on a measured gain. `hybrid` stays in the code for comparison.
-- **The headline recall@5 of 0.929 is optimistic.** The 43 generated questions are all found; on the 27 manual ones it is 0.815. With 22 hard questions one question moves their score by about 4.5 points, so small effects are below what this set can detect.
-- **Five misses remain** (h01, h03, h05, h07, h12), all of one kind: the question names a central event and the answer sits in a dialogue in another scene. Changing the retrieval mode did not help; query rewriting and passing more chunks to the model will be tried with generation.
-- Gold built from quotes can still miss an answer phrased differently elsewhere in the book; two such cases were found and fixed.
+- **Reranking is clearly needed**: on `topic_not_answer` questions recall@5 rises from 0.46 (vector) to 0.86 (vector+rerank).
+- **`vector+rerank` is the default.** It matches or beats `hybrid+rerank` on every metric (recall@5 0.957 vs 0.943, the same MRR@10 0.849) and has the higher ceiling (recall@50 0.971 vs 0.957), without full-text search. The lead on recall@5 is a single question (h07, whose answer only vector search brings into the 50 candidates), so the choice rests mostly on simplicity. `hybrid` stays in the code for comparison.
+- **The headline recall@5 of 0.957 is optimistic.** The 43 generated questions are all found; on the 27 manual ones it is 0.889. With 22 hard questions one question moves their score by about 4.5 points, so small effects are below what this set can detect.
+- **Three misses remain** (h03, h05, h12), all of one kind: the question names a central event and the answer sits in a dialogue in another scene. For h12 the generated answer says which part of the answer the passages lack instead of filling it from memory.
+- **Gold built from quotes can miss an answer phrased differently elsewhere in the book.** Four such cases were found (h09, h20, h01, h07): two by reading what retrieval ranked first, two by reading generated answers. Reading the answers is the more reliable check, and the generation evals will build on it.
 
 ## Data
 
