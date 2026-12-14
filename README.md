@@ -38,10 +38,10 @@ Before building generation we measured how well each retrieval mode finds the pa
 
 | Mode | How it ranks |
 |---|---|
-| `vector` | Cosine similarity of Voyage embeddings (pgvector HNSW), top 30 (50 before step 10) |
+| `vector` | Cosine similarity of Voyage embeddings (pgvector HNSW), top 50 |
 | `hybrid` | `vector` + Postgres full-text search (any word of the question, `ts_rank_cd`), merged with Reciprocal Rank Fusion |
-| `hybrid+rerank` | Top 30 of `hybrid`, reordered by Voyage `rerank-2.5` |
-| `vector+rerank` | Top 30 of `vector`, reordered by Voyage `rerank-2.5` — **default** |
+| `hybrid+rerank` | Top 50 of `hybrid`, reordered by Voyage `rerank-2.5` |
+| `vector+rerank` | Top 50 of `vector`, reordered by Voyage `rerank-2.5` — **default** |
 
 ### Question set
 
@@ -61,7 +61,7 @@ Before building generation we measured how well each retrieval mode finds the pa
 
 ### Metrics
 
-For each question we take the rank of the first gold chunk in the mode's candidate list (`TOP_N`: 30, 50 before step 10).
+For each question we take the rank of the first gold chunk in the mode's candidate list (`TOP_N` = 50).
 
 - **recall@k** — share of questions with a gold chunk in the top k. recall@5 matters most: about five chunks will go to the model as context. recall@`TOP_N` is the ceiling for reranking, which can only reorder its candidates.
 - **MRR@10** — mean of 1 / rank (1 for first place, 0.5 for second, 0 below 10th): how high the answer is, not only whether it is there.
@@ -117,7 +117,7 @@ recall@5: vector 0.729, hybrid 0.600, hybrid+rerank 0.943, vector+rerank 0.957.
 | hybrid+rerank | 0.771 | 0.957 | 0.957 | 0.971 | 0.856 | 0.864 | 0.889 |
 | **vector+rerank** | 0.771 | 0.971 | 0.971 | 0.986 | 0.856 | 0.909 | 0.926 |
 
-**10. Fewer rerank candidates: 50 → 30** (`2026-12-14_1456.json`), to make reranking cheaper and faster (about 17k instead of 28k tokens per question). vector+rerank recall@5 0.971 → 0.957: h07 drops from rank 5 to 23. Its best gold chunk comes from below rank 40 of vector search, so 40 candidates lose it too (recall@5 0.957). The pre-check that every first gold chunk is in the vector top 30 was not enough: with several gold chunks, the one the reranker prefers may rank lower. 30 was kept for speed; going back to 50 is a one-line change in `src/retrieve.py`.
+**10. Fewer rerank candidates: 50 → 30** (`2026-12-14_1456.json`), to make reranking cheaper and faster (about 17k instead of 28k tokens per question). vector+rerank recall@5 0.971 → 0.957: h07 drops from rank 5 to 23. Its best gold chunk comes from below rank 40 of vector search, so 40 candidates lose it too (recall@5 0.957). The pre-check that every first gold chunk is in the vector top 30 was not enough: with several gold chunks, the one the reranker prefers may rank lower. So `TOP_N` went back to 50 (`2026-12-14_1401.json` still holds those numbers): the saving was a fraction of a cent and a few hundred milliseconds per question, the loss one hard question.
 
 ### Decision and limits
 
@@ -191,7 +191,7 @@ Answers and verdicts are cached in `evals/cache/` by a hash of the model, prompt
 | quotes verbatim in a cited passage | 235 of 236 | 72 of 72 | 76 of 76 |
 | Claude cost per question | ≈ $0.022 | ≈ $0.0006 | ≈ $0.011 |
 
-Haiku and Sonnet ran with 30 rerank candidates, Opus with 50, so h07 is among the passages only for Opus.
+Haiku and Sonnet ran with 30 rerank candidates (retrieval step 10, since reverted), Opus with 50, so h07 is among the passages only for Opus.
 
 - Haiku is about 40 times cheaper, still invents nothing on unanswerable questions, and quotes exactly (though three times less often).
 - It is as good on `keyword` and `paraphrase` questions, but much weaker on `topic_not_answer`, where the answer has to be put together from dialogue: it attributes words to the wrong speaker (Smerdyakov's confession to Ivan in h01, the defence counsel as "Ivan's informant" in h03), adds wrong side claims, and calls a question unsettled when the passages answer it (h01, h13). These errors are what lowers "grounded".

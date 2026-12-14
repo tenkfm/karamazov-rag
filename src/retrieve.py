@@ -32,10 +32,10 @@ from voyageai.client import Client
 
 from src.config import DATABASE_URL, DIMENSION, EMBED_MODEL, RERANK_MODEL, with_retries
 
-# Candidates from each search, and passed to the reranker. 30, not 50: on
-# the evals every gold chunk found in the vector top 50 is in the top 30,
-# and the reranker reads 40% fewer tokens.
-TOP_N = 30
+# Candidates from each search, and passed to the reranker. 50, not 30 or
+# 40: with fewer, h07 loses its gold chunk (vector rank over 40); the
+# saving was about 11k rerank tokens and a few hundred ms per question.
+TOP_N = 50
 RRF_K = 60  # Reciprocal Rank Fusion constant
 TS_CONFIG = "english"
 KEYWORD_OPERATOR = "or"  # "or": any word matches; "and": all words must match
