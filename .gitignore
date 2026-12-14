@@ -224,3 +224,6 @@ __marimo__/
 
 # eval caches (query embeddings, rerank results)
 evals/cache/
+
+# journal of questions asked in the web UI
+logs/

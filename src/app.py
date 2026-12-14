@@ -8,11 +8,16 @@ GET /ask?q=... runs the pipeline and streams Server-Sent Events:
             vector rank, similarity and rerank score
 - passages: the top K passages given to Claude
 - delta:    a new piece of the answer text
-- done:     answerable, citations, quote check, tokens, cost, timings
+- done:     answerable, citations, quote check, tokens, cost, timings,
+            and request_id for the rating
 - error:    message, if a step failed
+
+POST /feedback takes {id, rating: "up" | "down", comment} from the
+👍/👎 buttons. Questions and ratings go to logs/ (see src/journal.py).
 
     uv run python -m src.app            # http://127.0.0.1:8000
     uv run python -m src.app --port 8080
+    uv run python -m src.app --no-log   # no journal, no rating buttons
 """
 
 from __future__ import annotations
@@ -27,8 +32,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from src.config import DIMENSION, EMBED_MODEL, RERANK_MODEL
+from src.config import DIMENSION, EMBED_MODEL, RERANK_MODEL, ROOT
 from src.generate import EFFORT, K, MODEL, cost_usd, stream_answer
+from src.journal import FEEDBACK_PATH, LOG_PATH, Journal
 from src.retrieve import (
     DEFAULT_MODE,
     HNSW_EF_SEARCH,
@@ -43,6 +49,8 @@ PORT = 8000
 PAGE_PATH = Path(__file__).with_name("app.html")
 MAX_QUESTION_CHARS = 1000
 SNIPPET_CHARS = 160  # passage text shown per candidate in the trace
+MAX_FEEDBACK_BYTES = 10_000
+CONFIG = {"model": MODEL, "effort": EFFORT, "mode": DEFAULT_MODE, "k": K, "top_n": TOP_N}
 
 Send = Callable[[str, dict[str, Any]], None]  # (event, data)
 
@@ -51,10 +59,16 @@ def ms_since(start: float) -> float:
     return round((time.perf_counter() - start) * 1000, 1)
 
 
+# --- journal ---------------------------------------------------------------
+
+
+journal = Journal()
+
+
 # --- pipeline with trace ---------------------------------------------------
 
 
-def run(question: str, send: Send) -> None:
+def run(question: str, send: Send, request_id: str | None = None) -> None:
     """The same steps as src.generate.answer_question (vector+rerank, top K),
     one by one, reporting each."""
     started = time.perf_counter()
@@ -129,6 +143,7 @@ def run(question: str, send: Send) -> None:
         "cost_usd": cost_usd(MODEL, answer["input_tokens"], answer["output_tokens"]),
         "voyage_tokens": {"embed": embed_tokens, "rerank": rerank_tokens},
         "timings_ms": timings,
+        "request_id": request_id,
     })
 
 
@@ -160,16 +175,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
 
+        record = journal.start(question, CONFIG)
+
         def send(event: str, data: dict[str, Any]) -> None:
+            journal.record_event(record, event, data)
             payload = json.dumps(data, ensure_ascii=False)
             self.wfile.write(f"event: {event}\ndata: {payload}\n\n".encode())
             self.wfile.flush()
 
+        if not question:
+            send("error", {"message": "Empty question."})
+            return
         try:
-            if not question:
-                send("error", {"message": "Empty question."})
-                return
-            run(question, send)
+            run(question, send, record["id"] if journal.enabled else None)
         except (BrokenPipeError, ConnectionResetError):
             pass  # the page was closed or a new question was asked
         except Exception as error:
@@ -178,6 +196,28 @@ class Handler(BaseHTTPRequestHandler):
                 send("error", {"message": f"{type(error).__name__}: {error}"})
             except (BrokenPipeError, ConnectionResetError):
                 pass
+        finally:
+            journal.write(record)
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != "/feedback":
+            self.send_error(404)
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        if not 0 < length <= MAX_FEEDBACK_BYTES:
+            self.send_error(400, "bad body size")
+            return
+        try:
+            data = json.loads(self.rfile.read(length))
+        except json.JSONDecodeError:
+            self.send_error(400, "body is not JSON")
+            return
+        problem = journal.rate(data)
+        if problem:
+            self.send_error(400, problem)
+            return
+        self.send_response(204)
+        self.end_headers()
 
     def log_message(self, format: str, *args: Any) -> None:
         pass  # keep the console for errors
@@ -186,9 +226,14 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> int:
     parser = argparse.ArgumentParser(description="Web UI for the RAG.")
     parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--no-log", action="store_true",
+                        help="don't write questions and ratings to logs/ (hides the rating buttons)")
     args = parser.parse_args()
+    journal.enabled = not args.no_log
     server = ThreadingHTTPServer((HOST, args.port), Handler)
     print(f"Serving on http://{HOST}:{args.port}  (Ctrl+C to stop)")
+    if journal.enabled:
+        print(f"Journal: {LOG_PATH.relative_to(ROOT)}, ratings: {FEEDBACK_PATH.relative_to(ROOT)}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

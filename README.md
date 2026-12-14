@@ -213,12 +213,22 @@ uv run python -m src.app              # http://127.0.0.1:8000
 uv run python -m src.app --port 8080
 ```
 
-Type a question and press Enter. The answer streams in as Claude writes it; when it is done, citations become links to the passages, and badges show whether it was answered from the passages, how many quotes were verified, the time and the cost. Below it, the trace of the request:
+Type a question and press Enter. The answer streams in as Claude writes it; when it is done, citations become links to the passages, and badges show whether it was answered from the passages, how many quotes were verified, the time and the cost. Rate the answer with 👍 or 👎 and, if you like, say what is wrong. Below it, the trace of the request:
 
 - a timeline of the steps: question embedding, vector search, rerank, Claude until the first text and to the end;
 - tokens, cost and settings of the generation, and the quote check;
 - the 5 passages given to Claude, cited ones open, with verified quotes highlighted;
 - all rerank candidates: rank after rerank, rank in vector search (and how far it moved), cosine similarity, rerank score, which went to Claude and which were cited.
+
+Every question is appended to `logs/questions.jsonl` and every rating to `logs/feedback.jsonl` (not in git; `--no-log` turns both off and hides the buttons). A question's line holds its `id`, the question, `status` (`done`, `error`, or `disconnected` if the page was closed mid-answer), the trace with all candidates and their scores, the passage ids, the answer with its citations and quote check, tokens, cost and timings. Passage texts are not stored, only ids. Questions from real use, especially the ones answered badly, are the material for a harder eval set.
+
+```bash
+uv run python -m src.journal          # questions rated 👎, with comment, answer and passages
+uv run python -m src.journal --all    # all rated questions
+tail -n 1 logs/questions.jsonl | python3 -m json.tool    # the last question in full
+```
+
+A later rating of the same answer replaces the earlier one.
 
 The server is local (127.0.0.1) and has no authentication. It runs the same steps as `src.generate.answer_question` but one by one, to time and report each.
 
@@ -261,5 +271,6 @@ The `DATABASE_URL` above matches the credentials in `docker-compose.yml`.
 ├── pyproject.toml           # project metadata and dependencies
 ├── src/                     # pipeline modules
 ├── evals/                   # eval question sets, scripts and results
+├── logs/                    # journal of UI questions and ratings (not in git)
 └── .env.example             # required environment variables
 ```

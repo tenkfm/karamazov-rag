@@ -87,6 +87,13 @@
            font-size: 13px; }
   .grid2 .k { color: var(--muted); }
   .grid2 .v { font-family: var(--mono); }
+  .feedback { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .feedback .row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .rate { font-size: 18px; line-height: 1; padding: 6px 12px; background: var(--bg); color: inherit;
+          border: 1px solid var(--line); }
+  .rate.on { border-color: var(--accent); background: var(--accent-soft); }
+  .feedback textarea { width: 100%; min-height: 60px; margin-top: 10px; }
+  .feedback .save { padding: 7px 14px; font-size: 13px; margin-top: 8px; }
   .hidden { display: none; }
 </style>
 </head>
@@ -107,6 +114,18 @@
     <h2>Answer</h2>
     <div id="answer"></div>
     <div class="badges" id="badges"></div>
+    <div class="feedback hidden" id="feedback">
+      <div class="row">
+        Was this answer right?
+        <button type="button" class="rate" data-rating="up" title="Good answer">👍</button>
+        <button type="button" class="rate" data-rating="down" title="Bad answer">👎</button>
+        <span id="feedbackStatus"></span>
+      </div>
+      <div id="commentBox" class="hidden">
+        <textarea id="comment" placeholder="What is wrong or missing? (optional)"></textarea>
+        <button type="button" class="save" id="saveComment">Save comment</button>
+      </div>
+    </div>
   </div>
 
   <div class="card hidden" id="traceCard">
@@ -155,10 +174,13 @@ let state = {};
 function show(id) { $(id).classList.remove("hidden"); }
 
 function reset() {
-  state = {steps: {}, passages: [], text: ""};
+  state = {steps: {}, passages: [], text: "", requestId: null, rating: null};
+  $("comment").value = "";
+  $("feedbackStatus").textContent = "";
+  document.querySelectorAll(".rate").forEach((b) => b.classList.remove("on"));
   for (const id of ["answer", "badges", "timeline", "legend", "claude", "quotes", "passages", "candidates"])
     $(id).innerHTML = "";
-  for (const id of ["traceCard", "claudeCard", "passagesCard", "candidatesCard", "quotesBox"])
+  for (const id of ["traceCard", "claudeCard", "passagesCard", "candidatesCard", "quotesBox", "feedback", "commentBox"])
     $(id).classList.add("hidden");
   show("answerCard");
   $("answer").className = "streaming";
@@ -291,6 +313,7 @@ function onDone(d) {
   if (d.answerable && !d.citations.length) badges.push(["bad", "no citations"]);
   badges.push(["", `${(d.timings_ms.total / 1000).toFixed(1)} s`]);
   if (d.cost_usd !== null) badges.push(["", `Claude $${d.cost_usd.toFixed(5)}`]);
+  if (d.request_id) { state.requestId = d.request_id; show("feedback"); }
   $("badges").innerHTML = badges.map(([cls, text]) => `<span class="badge ${cls}">${esc(text)}</span>`).join("");
 
   renderTimeline(d);
@@ -316,6 +339,29 @@ function onDone(d) {
       `<li class="${q.status === "cited" ? "up" : "down"}">${icon[q.status]} “${esc(q.quote)}”</li>`).join("");
   }
 }
+
+async function sendFeedback() {
+  $("feedbackStatus").textContent = "Saving…";
+  try {
+    const response = await fetch("/feedback", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({id: state.requestId, rating: state.rating, comment: $("comment").value}),
+    });
+    $("feedbackStatus").textContent = response.ok ? "Saved, thank you." : `Not saved: ${response.status}`;
+  } catch (error) {
+    $("feedbackStatus").textContent = "Not saved: no connection.";
+  }
+}
+
+document.querySelectorAll(".rate").forEach((button) => button.addEventListener("click", () => {
+  state.rating = button.dataset.rating;
+  document.querySelectorAll(".rate").forEach((b) => b.classList.toggle("on", b === button));
+  show("commentBox");
+  if (state.rating === "down") $("comment").focus();
+  sendFeedback();
+}));
+$("saveComment").addEventListener("click", sendFeedback);
 
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
