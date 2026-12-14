@@ -1,7 +1,6 @@
 """Answer questions about The Brothers Karamazov from retrieved passages.
 
-Steps: retrieve the top-k chunks (src.retrieve, default mode), number
-them as passages, ask Claude to answer only from those passages and cite
+Steps: number the passages, ask Claude to answer only from them and cite
 them, map the cited passage numbers back to chunk ids, then check that
 every quote in the answer occurs in a cited passage.
 
@@ -12,19 +11,18 @@ the one done in code. An answer with a quote not found in its cited
 passages has quotes_verified=False. Claims without quotes are not
 checked here (evals/run_gen_evals.py has an LLM judge for that).
 
-Answers can be streamed: Claude replies in JSON, and AnswerStream pulls
-the text of the "answer" field out of it as it arrives (stream_answer).
+Passages are either excerpts of the novel (chunks) or summaries of it
+(src/summarize.py, chosen by src/route.py); each kind has its own system
+prompt. Answers can be streamed: Claude replies in JSON, and AnswerStream
+pulls the text of the "answer" field out of it as it arrives.
 
-Usage:
-    from src.generate import answer_question
-    answer_question("Who tells the story of the Grand Inquisitor?")
-
-    uv run python -m src.generate "Who tells the story of the Grand Inquisitor?"
+The whole path, route -> passages -> answer, is in src/answer.py:
+    uv run python -m src.answer "Who tells the story of the Grand Inquisitor?"
+    uv run python -m src.generate "..."   # the same
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import queue
 import re
@@ -37,7 +35,7 @@ from typing import Any
 import anthropic
 
 from src.config import normalize, with_retries
-from src.retrieve import DEFAULT_MODE, MODES, Result, retrieve
+from src.retrieve import Result
 
 K = 5  # passages given to Claude
 
@@ -95,6 +93,30 @@ square brackets, like [2] or [1][3]. Quote a few words from a passage when \
 the exact wording matters. "citations" lists every passage number you cite \
 in the answer."""
 
+SUMMARY_SYSTEM_PROMPT = """\
+You answer questions about Fyodor Dostoyevsky's novel The Brothers \
+Karamazov, in Constance Garnett's English translation, for a reader of \
+the novel. You are given numbered summaries of the novel, its books and \
+chapters, or notes on characters taken from them, chosen for this \
+question. They were written from the text of the novel; they are not its \
+words.
+
+Answer only from these summaries. You may know the novel well, but do not \
+use that knowledge: the reader needs an answer they can check in the \
+summaries shown. If they do not contain the answer, say so plainly in one \
+or two sentences and set "answerable" to false; do not fill the gap from \
+memory. If they contain only part of the answer, give that part, say what \
+is missing, and set "answerable" to true. If the question assumes \
+something they contradict, say so and cite them.
+
+Write a clear answer of one to three short paragraphs, at most about 250 \
+words, in plain English. Follow the order of the story where it matters \
+and say where things happen (for example, "in Book V"). After each \
+statement, put the numbers of the summaries that support it in square \
+brackets, like [2] or [1][3]. Do not put words in quotation marks: the \
+summaries are not the novel's text. "citations" lists every number you \
+cite in the answer."""
+
 USER_TEMPLATE = """\
 {passages}
 
@@ -104,6 +126,11 @@ PASSAGE_TEMPLATE = """\
 <passage n="{n}" location="{path}">
 {text}
 </passage>"""
+
+SUMMARY_TEMPLATE = """\
+<summary n="{n}" of="{path}: {title}">
+{text}
+</summary>"""
 
 OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -119,6 +146,7 @@ OUTPUT_SCHEMA: dict[str, Any] = {
 Answer = dict[str, Any]  # {question, answer, answerable, citations, passages, ...}
 QuoteCheck = dict[str, str]  # {quote, status}
 ClaudeReply = tuple[dict[str, Any] | None, str, int, int]  # output, stop_reason, tokens in, out
+Ask = Callable[[str, str], ClaudeReply]  # (prompt, system) -> reply
 
 # Start of the "answer" string in Claude's JSON reply.
 ANSWER_START_RE = re.compile(r'"answer"\s*:\s*"')
@@ -133,12 +161,24 @@ def get_client() -> anthropic.Anthropic:
 # --- steps -----------------------------------------------------------------
 
 
+def is_summary(passage: Result) -> bool:
+    return passage.get("kind") == "summary"
+
+
+def format_passage(n: int, p: Result) -> str:
+    if is_summary(p):
+        return SUMMARY_TEMPLATE.format(n=n, path=p["path"], title=p["title"], text=p["text"])
+    return PASSAGE_TEMPLATE.format(n=n, path=p["path"], text=p["text"])
+
+
+def system_for(passages: list[Result]) -> str:
+    """The summary prompt if the passages are summaries, else the excerpt one."""
+    return SUMMARY_SYSTEM_PROMPT if passages and is_summary(passages[0]) else SYSTEM_PROMPT
+
+
 def build_prompt(question: str, passages: list[Result]) -> str:
     """User message: the passages numbered from 1, then the question."""
-    blocks = [
-        PASSAGE_TEMPLATE.format(n=n, path=p["path"], text=p["text"])
-        for n, p in enumerate(passages, start=1)
-    ]
+    blocks = [format_passage(n, p) for n, p in enumerate(passages, start=1)]
     return USER_TEMPLATE.format(passages="\n\n".join(blocks), question=question)
 
 
@@ -235,12 +275,12 @@ def decode_json_prefix(raw: str) -> str:
 
 
 def ask_claude_stream(
-    prompt: str, on_text: Callable[[str], None], model: str = MODEL
+    prompt: str, system: str, on_text: Callable[[str], None], model: str = MODEL
 ) -> ClaudeReply:
     """Like ask_claude, but streams: on_text gets each new piece of the
     answer text. A retry after a mid-stream error would send the text again;
     rate limits and overload errors come before the first piece."""
-    args = request(prompt, SYSTEM_PROMPT, OUTPUT_SCHEMA, EFFORT, model)
+    args = request(prompt, system, OUTPUT_SCHEMA, EFFORT, model)
 
     def run() -> Any:
         answer = AnswerStream()
@@ -310,7 +350,7 @@ def answer_from_passages(
     question: str,
     passages: list[Result],
     *,
-    ask: Callable[[str], ClaudeReply] = ask_claude,
+    ask: Ask = ask_claude,
 ) -> Answer:
     """Answer the question from the given passages.
 
@@ -318,9 +358,10 @@ def answer_from_passages(
     invalid_citations, quotes: [{quote, status}], quotes_verified,
     passages, stop_reason, input_tokens, output_tokens}. answer is None
     if Claude refused or ran out of tokens. ask can be replaced, e.g. by a
-    cached version in evals.
+    cached version in evals. The system prompt depends on the kind of
+    passages (system_for).
     """
-    output, stop_reason, n_in, n_out = ask(build_prompt(question, passages))
+    output, stop_reason, n_in, n_out = ask(build_prompt(question, passages), system_for(passages))
     if output is None:
         cited, invalid, quotes = [], [], []
     else:
@@ -341,24 +382,6 @@ def answer_from_passages(
     }
 
 
-def answer_question(
-    question: str,
-    k: int = K,
-    mode: str = DEFAULT_MODE,
-    part: str | None = None,
-    book: str | None = None,
-    on_text: Callable[[str], None] | None = None,
-) -> Answer:
-    """Retrieve k passages and answer the question from them. With on_text,
-    the answer is streamed to it as it is written."""
-    passages = retrieve(question, k=k, mode=mode, part=part, book=book)
-    if on_text is None:
-        return answer_from_passages(question, passages)
-    return answer_from_passages(
-        question, passages, ask=lambda prompt: ask_claude_stream(prompt, on_text)
-    )
-
-
 def stream_answer(question: str, passages: list[Result]) -> Iterator[str | Answer]:
     """Answer from the given passages as a generator: str pieces of the
     answer text while it is written, then the full Answer."""
@@ -366,7 +389,9 @@ def stream_answer(question: str, passages: list[Result]) -> Iterator[str | Answe
 
     def work() -> None:
         try:
-            ask: Callable[[str], ClaudeReply] = lambda prompt: ask_claude_stream(prompt, pieces.put)
+            def ask(prompt: str, system: str) -> ClaudeReply:
+                return ask_claude_stream(prompt, system, pieces.put)
+
             pieces.put(answer_from_passages(question, passages, ask=ask))
         except BaseException as error:  # handed to the caller's thread
             pieces.put(error)
@@ -416,22 +441,9 @@ def print_answer(result: Answer, streamed: bool = False) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Answer a question about the novel.")
-    parser.add_argument("question")
-    parser.add_argument("--k", type=int, default=K, help=f"passages to use (default {K})")
-    parser.add_argument("--mode", choices=MODES, default=DEFAULT_MODE)
-    parser.add_argument("--part", help='e.g. "Part II" or "Epilogue"')
-    parser.add_argument("--book", help='e.g. "Book V"')
-    args = parser.parse_args()
-    print(f"Q: {args.question}\n")
+    from src.answer import main as answer_main  # src.answer imports this module
 
-    def show(piece: str) -> None:
-        print(piece, end="", flush=True)
-
-    result = answer_question(args.question, args.k, args.mode, args.part, args.book, on_text=show)
-    print()
-    print_answer(result, streamed=True)
-    return 0
+    return answer_main()
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
     --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
     --accent: #3d5afe; --accent-soft: #e8ecff; --good: #1a7f37; --good-soft: #e3f4e8;
     --warn: #b35900; --warn-soft: #fff1e0; --bad: #c62828; --bad-soft: #fde8e8;
-    --embed: #7e57c2; --search: #26a69a; --rerank: #ffa000; --claude: #3d5afe;
+    --route: #8d6e63; --embed: #7e57c2; --search: #26a69a; --rerank: #ffa000; --claude: #3d5afe;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
@@ -144,7 +144,7 @@
   </div>
 
   <div class="card hidden" id="passagesCard">
-    <h2>Passages given to Claude</h2>
+    <h2 id="passagesTitle">Passages given to Claude</h2>
     <div id="passages"></div>
   </div>
 
@@ -163,9 +163,11 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const COLORS = {embed: "var(--embed)", vector_search: "var(--search)", rerank: "var(--rerank)",
+const COLORS = {route: "var(--route)", embed: "var(--embed)", vector_search: "var(--search)",
+                rerank: "var(--rerank)", summaries: "var(--search)",
                 claude_first_text: "var(--claude)", claude_rest: "var(--accent-soft)"};
-const LABELS = {embed: "Embed question", vector_search: "Vector search", rerank: "Rerank",
+const LABELS = {route: "Route the question", embed: "Embed question", vector_search: "Vector search",
+                rerank: "Rerank", summaries: "Gather summaries",
                 claude_first_text: "Claude: until first text", claude_rest: "Claude: rest of answer"};
 
 let source = null;
@@ -221,7 +223,7 @@ function onTrace(t) {
 function renderTimeline(done) {
   const s = state.steps;
   const parts = [];
-  for (const step of ["embed", "vector_search", "rerank"])
+  for (const step of ["route", "embed", "vector_search", "rerank", "summaries"])
     if (s[step]) parts.push([step, s[step].ms]);
   if (done) {
     const tm = done.timings_ms;
@@ -232,7 +234,13 @@ function renderTimeline(done) {
   $("timeline").innerHTML = parts.map(([step, ms]) =>
     `<div title="${LABELS[step]}: ${ms} ms" style="width:${100 * ms / total}%;background:${COLORS[step]}"></div>`
   ).join("");
+  const plan = s.route && [s.route.route, s.route.characters.join(", "), s.route.books.join(", ")]
+    .filter(Boolean).join(" · ");
+  const levels = s.summaries && Object.entries(s.summaries.levels).filter(([, n]) => n)
+    .map(([level, n]) => `${n} ${level}`).join(", ");
   const detail = {
+    route: s.route && `${s.route.model}: ${plan}`,
+    summaries: s.summaries && `${s.summaries.n} summaries (${levels})`,
     embed: s.embed && `${s.embed.model}, ${s.embed.dimension} dims, ${s.embed.tokens} tokens`,
     vector_search: s.vector_search && `${s.vector_search.n} candidates, HNSW ef_search ${s.vector_search.ef_search}`,
     rerank: s.rerank && `${s.rerank.model}, ${s.rerank.candidates.length} candidates, ${s.rerank.tokens.toLocaleString()} tokens`,
@@ -271,6 +279,8 @@ function renderCandidates(t, cited = new Set()) {
 function onPassages(passages) {
   state.passages = passages;
   show("passagesCard");
+  $("passagesTitle").textContent = passages.length && passages[0].kind === "summary"
+    ? "Summaries given to Claude" : "Passages given to Claude";
   renderPassages(new Set(), []);
 }
 
@@ -280,7 +290,8 @@ function renderPassages(cited, quotes) {
     for (const q of quotes)  // highlight verified quotes in the passages that hold them
       if (q.status === "cited" && cited.has(p.n)) text = highlight(text, esc(q.quote));
     return `<details id="p${p.n}" class="${cited.has(p.n) ? "cited" : ""}" ${cited.has(p.n) ? "open" : ""}>
-      <summary><b>[${p.n}]</b> ${esc(p.path)}<span class="id">${esc(p.id)} · rerank ${p.score.toFixed(3)}</span>
+      <summary><b>[${p.n}]</b> ${p.kind === "summary" ? "Summary of " : ""}${esc(p.path)}${p.title && p.kind === "summary" ? ": " + esc(p.title) : ""}
+        <span class="id">${p.kind === "summary" ? esc(p.level) : esc(p.id)}${p.score === null ? "" : (p.kind === "summary" ? " · similarity " : " · rerank ") + p.score.toFixed(3)}</span>
         ${cited.has(p.n) ? '<span class="tag cited">cited</span>' : ""}</summary>
       <div class="passage">${text}</div></details>`;
   }).join("");
@@ -312,7 +323,8 @@ function onDone(d) {
   if (d.invalid_citations.length) badges.push(["bad", `invalid citations ${d.invalid_citations.join(", ")}`]);
   if (d.answerable && !d.citations.length) badges.push(["bad", "no citations"]);
   badges.push(["", `${(d.timings_ms.total / 1000).toFixed(1)} s`]);
-  if (d.cost_usd !== null) badges.push(["", `Claude $${d.cost_usd.toFixed(5)}`]);
+  if (d.cost_usd !== null) badges.push(["", `Claude $${(d.cost_usd + (d.router_cost_usd || 0)).toFixed(5)}`]);
+  badges.push(["", `route: ${d.plan.route}`]);
   if (d.request_id) { state.requestId = d.request_id; show("feedback"); }
   $("badges").innerHTML = badges.map(([cls, text]) => `<span class="badge ${cls}">${esc(text)}</span>`).join("");
 
@@ -322,9 +334,13 @@ function onDone(d) {
 
   show("claudeCard");
   const rows = [
-    ["model", d.model], ["effort", d.effort], ["retrieval mode", d.mode],
+    ["route", d.plan.route + (d.plan.characters.length ? ` (${d.plan.characters.join(", ")})` : "")
+              + (d.plan.books.length ? ` · books ${d.plan.books.join(", ")}` : "")],
+    ["model", d.model], ["effort", d.effort],
+    ["retrieval mode", d.plan.route === "fact" ? d.mode : "summaries"],
     ["input tokens", d.input_tokens.toLocaleString()], ["output tokens", d.output_tokens.toLocaleString()],
     ["Claude cost", d.cost_usd === null ? "unknown" : "$" + d.cost_usd.toFixed(5)],
+    ["router cost", d.router_cost_usd === null ? "unknown" : "$" + d.router_cost_usd.toFixed(5)],
     ["Voyage tokens", `embed ${d.voyage_tokens.embed}, rerank ${d.voyage_tokens.rerank.toLocaleString()}`],
     ["time to first text", `${Math.round(d.timings_ms.claude_first_text)} ms`],
     ["stop reason", d.stop_reason], ["answerable", String(d.answerable)],

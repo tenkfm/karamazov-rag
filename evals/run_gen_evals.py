@@ -1,14 +1,20 @@
-"""Evaluate answer generation (src/generate.py).
+"""Evaluate answering (src/answer.py: route, passages, answer).
 
-Retrieves passages with the default mode and answers with Claude, on two
-question sets:
+Each question is routed (src/route.py), gets its passages (chunks or
+summaries) and is answered with Claude, on three question sets:
 
 - evals/questions.jsonl: questions the book answers, with a reference
   answer and gold chunks;
 - evals/unanswerable.jsonl: questions the book does not answer: a false
-  premise, something the novel never tells, or another book.
+  premise, something the novel never tells, or another book;
+- evals/global_questions.jsonl: questions about the whole novel, a book,
+  a theme or a character's development, with a reference answer and the
+  expected route.
 
 What is measured:
+
+- routes: how each set was routed; for the global set, the share routed
+  as expected (route_ok);
 
 - correctness: an LLM judge compares the answer with the reference answer
   (correct / partial / incorrect / no_answer);
@@ -22,7 +28,7 @@ What is measured:
   (checked in code by src.generate.check_quotes, no LLM);
 - citations: when a gold chunk is among the passages, is it cited.
 
-Answers and verdicts are cached in evals/cache/ like the Voyage calls, so
+Routes, answers and verdicts are cached in evals/cache/ like the Voyage calls, so
 a re-run costs nothing unless a prompt changed. Results are saved to
 evals/results/gen_YYYY-MM-DD_HHMM.json.
 
@@ -61,18 +67,31 @@ from src.generate import (
     K,
     MODEL,
     OUTPUT_SCHEMA,
-    PASSAGE_TEMPLATE,
     QUOTE_STATUSES,
-    SYSTEM_PROMPT,
     Answer,
     ClaudeReply,
     answer_from_passages,
     ask_claude,
     build_prompt,
+    format_passage,
+    system_for,
 )
-from src.retrieve import DEFAULT_MODE, Result, retrieve_candidates
+from src.retrieve import DEFAULT_MODE, Result
+from src.route import (
+    ROUTER_EFFORT,
+    ROUTER_MODEL,
+    ROUTES,
+    Plan,
+    ask_router,
+    build_context,
+    plan_question,
+    router_prompt,
+    router_schema,
+)
 
 UNANSWERABLE_PATH = ROOT / "evals" / "unanswerable.jsonl"
+GLOBAL_PATH = ROOT / "evals" / "global_questions.jsonl"
+ROUTER_CACHE_PATH = CACHE_DIR / "router.json"
 GENERATION_CACHE_PATH = CACHE_DIR / "generation.json"
 JUDGE_CACHE_PATH = CACHE_DIR / "judge.json"
 RESULTS_PREFIX = "gen_"
@@ -140,6 +159,30 @@ the passages (for example, from another book).
 
 {JUDGE_GROUNDED}"""
 
+JUDGE_GLOBAL_PROMPT = f"""\
+You grade the answers of a question-answering system about Fyodor \
+Dostoyevsky's novel The Brothers Karamazov, in Constance Garnett's \
+translation. The system was shown numbered passages, either excerpts from \
+the novel or summaries of its chapters and books, and told to answer only \
+from them, citing their numbers. You get the same passages, a general \
+question about the novel, a reference answer written by a person (the \
+note), the system's answer and the passages it cited.
+
+Grade two things.
+
+correctness, compared with the reference answer:
+- "correct": the answer covers the main points of the reference. It may \
+word them differently, leave out minor details, or add details that do \
+not contradict it.
+- "partial": it covers some of the main points but misses others, or \
+makes a wrong claim of some importance.
+- "incorrect": its main claims contradict the reference answer, or it \
+answers a different question.
+- "no_answer": it says the passages do not contain the answer and gives \
+none.
+
+{JUDGE_GROUNDED}"""
+
 JUDGE_TEMPLATE = """\
 {passages}
 
@@ -181,7 +224,18 @@ SETS: dict[str, dict[str, Any]] = {
         "field": "verdict",
         "values": HONESTY,
     },
+    "global": {
+        "path": GLOBAL_PATH,
+        "judge_prompt": JUDGE_GLOBAL_PROMPT,
+        "schema": judge_schema("correctness", CORRECTNESS),
+        "field": "correctness",
+        "values": CORRECTNESS,
+    },
 }
+
+# Field with the group and the reference note in each question file.
+GROUP_FIELD = {"answerable": "type", "unanswerable": "kind", "global": "kind"}
+NOTE_FIELD = {"answerable": "answer", "unanswerable": "expected", "global": "answer"}
 
 Item = dict[str, Any]  # one question, with its answer, checks and verdict
 
@@ -247,50 +301,66 @@ class CachedClaude:
 
 
 def load_items(limit: int | None) -> list[Item]:
-    """Both question sets as items with a common shape."""
+    """All question sets as items with a common shape."""
     items: list[Item] = []
     for set_name, spec in SETS.items():
         for q in read_jsonl(spec["path"])[:limit]:
-            answerable = set_name == "answerable"
             items.append({
                 "id": q["id"],
                 "set": set_name,
-                "group": q["type"] if answerable else q["kind"],
+                "group": q[GROUP_FIELD[set_name]],
                 "source": q.get("source"),
                 "question": q["question"],
-                "note": q["answer"] if answerable else q["expected"],
+                "note": q[NOTE_FIELD[set_name]],
                 "gold": q.get("gold_chunk_ids", []),
+                "expected_route": q.get("route"),
             })
     return items
 
 
-def retrieve_passages(items: list[Item], voyage: CachedVoyage) -> list[list[Result]]:
-    """Top K passages per question, as src.generate would get them."""
+def plan_questions(items: list[Item], claude: CachedClaude) -> list[Plan]:
+    """The router's plan for every question, as src.answer would get it."""
+    prompt, schema = router_prompt(), router_schema()
+
+    def key(question: str) -> str:
+        return claude.key(ROUTER_MODEL, ROUTER_EFFORT, prompt, schema, question)
+
+    questions = [item["question"] for item in items]
+    claude.fill({key(q): partial(ask_router, q) for q in questions}, "routes")
+    return [plan_question(q, ask=lambda q: claude.get(key(q)))[0] for q in questions]
+
+
+def gather_passages(
+    items: list[Item], plans: list[Plan], voyage: CachedVoyage
+) -> list[list[Result]]:
+    """Chunks or summaries per question, as src.answer would get them."""
     return [
-        retrieve_candidates(item["question"], MODE, embed=voyage.embed, reranker=voyage.rerank)[:K]
-        for item in items
+        build_context(item["question"], plan, embed=voyage.embed, reranker=voyage.rerank)
+        for item, plan in zip(items, plans)
     ]
 
 
 def generate_answers(
     items: list[Item], passages: list[list[Result]], claude: CachedClaude
 ) -> list[Answer]:
-    def key(prompt: str) -> str:
-        return claude.key(MODEL, EFFORT, SYSTEM_PROMPT, OUTPUT_SCHEMA, prompt)
+    def key(prompt: str, system: str) -> str:
+        return claude.key(MODEL, EFFORT, system, OUTPUT_SCHEMA, prompt)
 
-    prompts = [build_prompt(item["question"], p) for item, p in zip(items, passages)]
-    claude.fill({key(prompt): partial(ask_claude, prompt) for prompt in prompts}, "answers")
+    requests: dict[str, Callable[[], ClaudeReply]] = {}
+    for item, p in zip(items, passages):
+        prompt, system = build_prompt(item["question"], p), system_for(p)
+        requests[key(prompt, system)] = partial(ask_claude, prompt, system)
+    claude.fill(requests, "answers")
     return [
-        answer_from_passages(item["question"], p, ask=lambda prompt: claude.get(key(prompt)))
+        answer_from_passages(
+            item["question"], p, ask=lambda prompt, system: claude.get(key(prompt, system))
+        )
         for item, p in zip(items, passages)
     ]
 
 
 def judge_prompt(item: Item, answer: Answer) -> str:
-    blocks = [
-        PASSAGE_TEMPLATE.format(n=n, path=p["path"], text=p["text"])
-        for n, p in enumerate(answer["passages"], start=1)
-    ]
+    blocks = [format_passage(n, p) for n, p in enumerate(answer["passages"], start=1)]
     cited = ", ".join(str(c["n"]) for c in answer["citations"]) or "none"
     return JUDGE_TEMPLATE.format(
         passages="\n\n".join(blocks),
@@ -323,17 +393,23 @@ def judge_answers(
 
 
 def assemble(
-    items: list[Item], answers: list[Answer], verdicts: list[dict[str, Any] | None]
+    items: list[Item],
+    plans: list[Plan],
+    answers: list[Answer],
+    verdicts: list[dict[str, Any] | None],
 ) -> list[Item]:
-    """Item + answer + checks + verdict, as saved in the results."""
+    """Item + plan + answer + checks + verdict, as saved in the results."""
     out: list[Item] = []
-    for item, answer, verdict in zip(items, answers, verdicts):
+    for item, plan, answer, verdict in zip(items, plans, answers, verdicts):
         gold = set(item["gold"])
         passage_ids = [p["id"] for p in answer["passages"]]
         cited_ids = [c["id"] for c in answer["citations"]]
         field = SETS[item["set"]]["field"]
         out.append({
             **item,
+            "route": plan["route"],
+            "characters": plan["characters"],
+            "books": plan["books"],
             "answer": answer["answer"],
             "answerable": answer["answerable"],
             "stop_reason": answer["stop_reason"],
@@ -400,6 +476,13 @@ def all_metrics(results: list[Item]) -> dict[str, Any]:
     }
     quotes = [q["status"] for i in results for q in i["quotes"]]
     out["quotes"] = {"n": len(quotes), **{s: quotes.count(s) for s in QUOTE_STATUSES}}
+    out["routes"] = {
+        set_name: {r: sum(i["route"] == r for i in results if i["set"] == set_name) for r in ROUTES}
+        for set_name in SETS
+    }
+    expected = [i for i in results if i["expected_route"]]
+    out["routes"]["route_ok"] = share(sum(i["route"] == i["expected_route"] for i in expected),
+                                      len(expected))
     return out
 
 
@@ -412,7 +495,9 @@ def problems(results: list[Item]) -> list[tuple[Item, list[str]]]:
             issues.append(f"no answer ({i['stop_reason']})")
         if i["verdict"] in ("incorrect", "no_answer", "partial", "invented"):
             issues.append(i["verdict"])
-        if i["set"] == "answerable" and i["answerable"] is False and i["verdict"] != "no_answer":
+        if i["expected_route"] and i["route"] != i["expected_route"]:
+            issues.append(f"route {i['route']}, expected {i['expected_route']}")
+        if i["set"] != "unanswerable" and i["answerable"] is False and i["verdict"] != "no_answer":
             issues.append("answerable=false")
         if i["grounded"] is False:
             issues.append("not grounded")
@@ -443,6 +528,11 @@ def print_report(metrics: dict[str, Any], results: list[Item]) -> None:
             for has_gold, m in metrics["answerable"]["by_gold_in_passages"].items():
                 print_set(f"  gold in passages: {has_gold}", m, spec["values"])
 
+    routes = metrics["routes"]
+    print("\nroutes: " + "; ".join(
+        f"{set_name} " + ", ".join(f"{r} {n}" for r, n in routes[set_name].items() if n)
+        for set_name in SETS
+    ) + f"; global routed as expected {routes['route_ok']:.3f}")
     c = metrics["citations"]
     q = metrics["quotes"]
     print(f"\ncitations: gold among passages in {c['gold_in_passages']} questions, "
@@ -454,7 +544,7 @@ def print_report(metrics: dict[str, Any], results: list[Item]) -> None:
     found = problems(results)
     print(f"\nProblems ({len(found)})")
     for item, issues in found:
-        print(f"\n{item['id']} [{item['group']}] {item['question']}")
+        print(f"\n{item['id']} [{item['group']}, route {item['route']}] {item['question']}")
         print(f"  issues: {'; '.join(issues)}")
         print(f"  answer: {item['answer']}")
         if item["judge_reason"]:
@@ -470,11 +560,13 @@ def main() -> int:
     read_cache = not args.no_cache
 
     items = load_items(args.limit)
-    print(f"{len(items)} questions, mode {MODE}, k={K}, model {MODEL}")
+    print(f"{len(items)} questions, mode {MODE}, k={K}, model {MODEL}, router {ROUTER_MODEL}")
 
+    router = CachedClaude(ROUTER_CACHE_PATH, read_cache)
+    plans = plan_questions(items, router)
     voyage = CachedVoyage(read_cache)
     try:
-        passages = retrieve_passages(items, voyage)
+        passages = gather_passages(items, plans, voyage)
     finally:
         voyage.save()
     generation = CachedClaude(GENERATION_CACHE_PATH, read_cache)
@@ -482,7 +574,7 @@ def main() -> int:
     judge = CachedClaude(JUDGE_CACHE_PATH, read_cache)
     verdicts = judge_answers(items, answers, judge)
 
-    results = assemble(items, answers, verdicts)
+    results = assemble(items, plans, answers, verdicts)
     metrics = all_metrics(results)
     print_report(metrics, results)
 
@@ -494,6 +586,8 @@ def main() -> int:
             "k": K,
             "model": MODEL,
             "effort": EFFORT,
+            "router_model": ROUTER_MODEL,
+            "router_effort": ROUTER_EFFORT,
             "judge_model": JUDGE_MODEL,
             "judge_effort": JUDGE_EFFORT,
             **git_state(),
@@ -502,6 +596,7 @@ def main() -> int:
         "metrics": metrics,
         "usage": {
             "voyage": asdict(voyage.usage),
+            "router": asdict(router.usage),
             "generation": asdict(generation.usage),
             "judge": asdict(judge.usage),
         },
@@ -512,7 +607,7 @@ def main() -> int:
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"\nWrote {path.relative_to(ROOT)}")
-    for name, u in (("answers", generation.usage), ("judge", judge.usage)):
+    for name, u in (("routes", router.usage), ("answers", generation.usage), ("judge", judge.usage)):
         print(f"{name}: {u.api_calls} Claude requests, {u.cache_hits} from cache; "
               f"tokens input {u.input_tokens:,}, output {u.output_tokens:,}")
     return 0

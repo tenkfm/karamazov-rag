@@ -3,10 +3,12 @@
 A small HTTP server from the standard library. GET / serves src/app.html;
 GET /ask?q=... runs the pipeline and streams Server-Sent Events:
 
-- trace:    one per step (embed, vector search, rerank) with its time,
-            tokens and results; rerank lists every candidate with its
-            vector rank, similarity and rerank score
-- passages: the top K passages given to Claude
+- trace:    one per step with its time, tokens and results: route (the
+            router's plan), then for a fact embed, vector search and
+            rerank (every candidate with its vector rank, similarity and
+            rerank score), or for an overview or character question the
+            summaries chosen
+- passages: the passages given to Claude: K chunks or the summaries
 - delta:    a new piece of the answer text
 - done:     answerable, citations, quote check, tokens, cost, timings,
             and request_id for the rating
@@ -33,7 +35,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from src.config import DIMENSION, EMBED_MODEL, RERANK_MODEL, ROOT
-from src.generate import EFFORT, K, MODEL, cost_usd, stream_answer
+from src.generate import EFFORT, K, MODEL, cost_usd, is_summary, stream_answer
 from src.journal import FEEDBACK_PATH, LOG_PATH, Journal
 from src.retrieve import (
     DEFAULT_MODE,
@@ -43,6 +45,7 @@ from src.retrieve import (
     rerank_with_usage,
     vector_search,
 )
+from src.route import ROUTER_MODEL, Plan, build_context, plan_question
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -68,12 +71,8 @@ journal = Journal()
 # --- pipeline with trace ---------------------------------------------------
 
 
-def run(question: str, send: Send, request_id: str | None = None) -> None:
-    """The same steps as src.generate.answer_question (vector+rerank, top K),
-    one by one, reporting each."""
-    started = time.perf_counter()
-    timings: dict[str, float] = {}
-
+def retrieve_chunks(question: str, send: Send, timings: dict[str, float]) -> tuple[list[Any], dict[str, int]]:
+    """Fact route: the steps of src.retrieve (vector+rerank, top K), timed."""
     t = time.perf_counter()
     query_vector, embed_tokens = embed_query_with_usage(question)
     timings["embed"] = ms_since(t)
@@ -106,10 +105,50 @@ def run(question: str, send: Send, request_id: str | None = None) -> None:
             for i, c in enumerate(ranked, start=1)
         ],
     })
+    return ranked[:K], {"embed": embed_tokens, "rerank": rerank_tokens}
 
-    passages = ranked[:K]
+
+def gather_summaries(
+    question: str, plan: Plan, send: Send, timings: dict[str, float]
+) -> tuple[list[Any], dict[str, int]]:
+    """Overview and character routes: summaries from src.route, timed."""
+    embed_tokens = 0
+
+    def embed(text: str) -> tuple[float, ...]:
+        nonlocal embed_tokens
+        vector, embed_tokens = embed_query_with_usage(text)
+        return vector
+
+    t = time.perf_counter()
+    passages = build_context(question, plan, embed=embed)
+    timings["summaries"] = ms_since(t)
+    levels = {level: sum(p["level"] == level for p in passages) for level in ("novel", "book", "chapter")}
+    send("trace", {"step": "summaries", "ms": timings["summaries"], "route": plan["route"],
+                   "n": len(passages), "levels": levels, "embed_tokens": embed_tokens})
+    return passages, {"embed": embed_tokens, "rerank": 0}
+
+
+def run(question: str, send: Send, request_id: str | None = None) -> None:
+    """The steps of src.answer.answer_question one by one, reporting each."""
+    started = time.perf_counter()
+    timings: dict[str, float] = {}
+
+    t = time.perf_counter()
+    plan, router_in, router_out = plan_question(question)
+    timings["route"] = ms_since(t)
+    send("trace", {"step": "route", "ms": timings["route"], "model": ROUTER_MODEL, **plan,
+                   "input_tokens": router_in, "output_tokens": router_out})
+
+    if plan["route"] == "fact":
+        passages, voyage_tokens = retrieve_chunks(question, send, timings)
+    else:
+        passages, voyage_tokens = gather_summaries(question, plan, send, timings)
+
     send("passages", {"passages": [
-        {"n": n, "id": p["id"], "path": p["path"], "score": round(p["score"], 4), "text": p["text"]}
+        {"n": n, "id": p["id"], "path": p["path"], "text": p["text"],
+         "score": round(p["score"], 4) if p.get("score") is not None else None,
+         "kind": "summary" if is_summary(p) else "excerpt",
+         "title": p.get("title"), "level": p.get("level")}
         for n, p in enumerate(passages, start=1)
     ]})
 
@@ -141,7 +180,9 @@ def run(question: str, send: Send, request_id: str | None = None) -> None:
         "input_tokens": answer["input_tokens"],
         "output_tokens": answer["output_tokens"],
         "cost_usd": cost_usd(MODEL, answer["input_tokens"], answer["output_tokens"]),
-        "voyage_tokens": {"embed": embed_tokens, "rerank": rerank_tokens},
+        "router_cost_usd": cost_usd(ROUTER_MODEL, router_in, router_out),
+        "plan": plan,
+        "voyage_tokens": voyage_tokens,
         "timings_ms": timings,
         "request_id": request_id,
     })

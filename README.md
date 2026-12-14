@@ -2,9 +2,9 @@
 
 Retrieval-augmented generation (RAG) over Fyodor Dostoevsky's *The Brothers Karamazov*, in the English translation by Constance Garnett.
 
-Ask questions about the novel and get answers grounded in passages retrieved from the text.
+Ask questions about the novel and get answers grounded in passages retrieved from the text. Questions about the whole novel, a book or a character's arc ("What is the novel about?", "How does Ivan change?") are answered from summaries of its chapters and books.
 
-> Status: all five steps work end to end, with evals for retrieval and for generation, and a web UI that streams the answer and shows the trace of every step.
+> Status: the pipeline works end to end, with evals for retrieval, for generation and for general questions, and a web UI that streams the answer and shows the trace of every step.
 
 ## Stack
 
@@ -14,6 +14,7 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | Vector store | PostgreSQL 17 + [pgvector](https://github.com/pgvector/pgvector) (Docker) |
 | Embeddings / reranking | [Voyage AI](https://www.voyageai.com/): `voyage-4` (1024 dims), `rerank-2.5` |
 | Generation | Claude Sonnet 5.5 via the [Anthropic API](https://docs.anthropic.com/), streamed |
+| Routing / summaries | Claude Haiku 5.5 picks the route; Claude Opus 5.5 wrote the summaries once |
 | UI | Python's `http.server`, Server-Sent Events, one HTML page (no extra dependencies) |
 | Config | `.env` via python-dotenv |
 
@@ -26,7 +27,10 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | 3 | `src/embed.py` | Embed chunks with Voyage AI and store them in pgvector |
 | 4 | `src/retrieve.py` | Fetch the chunks most relevant to the question: vector search, reranked by Voyage (see [Retrieval evals](#retrieval-evals)) |
 | 5 | `src/generate.py` | Answer with Claude (`claude-sonnet-5-5`) from the top 5 chunks only, citing them; say so when they do not contain the answer. Every quote in the answer is checked against the cited chunks (`quotes_verified`) (see [Generation evals](#generation-evals)) |
-| UI | `src/app.py`, `src/app.html` | Ask in the browser; the answer streams in, with the trace: time and tokens of each step, all rerank candidates with their scores, the passages and the quote check |
+| 6 | `src/summarize.py` | Once: summarize every chapter, then every book from its chapters, then the novel from its books, with notes on each character; store them in pgvector (see [General questions](#general-questions)) |
+| 7 | `src/route.py` | Route the question (Claude Haiku): `fact` goes to steps 4–5, `overview` and `character` to the summaries |
+| — | `src/answer.py` | Steps 7, 4 or summaries, and 5 together: `uv run python -m src.answer "..."` |
+| UI | `src/app.py`, `src/app.html` | Ask in the browser; the answer streams in, with the trace: time and tokens of each step, the route, all rerank candidates with their scores, the passages or summaries and the quote check |
 
 The Footnotes section is not chunked yet.
 
@@ -153,12 +157,12 @@ Answers are generated exactly as `src/generate.py` does it (default mode, top 5 
 ### Running
 
 ```bash
-uv run python -m evals.run_gen_evals               # both sets
+uv run python -m evals.run_gen_evals               # all three sets (the third: General questions)
 uv run python -m evals.run_gen_evals --limit 5     # first 5 questions of each set
 uv run python -m evals.run_gen_evals --no-cache    # call the APIs again
 ```
 
-Answers and verdicts are cached in `evals/cache/` by a hash of the model, prompts and input, so a re-run costs nothing until a prompt changes. Each run writes `evals/results/gen_YYYY-MM-DD_HHMM.json` with metrics, every answer, its checks and the judge's reasons. A full run is 166 Claude requests (83 answers, 83 verdicts), about 800k input and 27k output tokens.
+Answers and verdicts are cached in `evals/cache/` by a hash of the model, prompts and input, so a re-run costs nothing until a prompt changes. Each run writes `evals/results/gen_YYYY-MM-DD_HHMM.json` with metrics, every answer, its checks and the judge's reasons. A full run is 309 Claude requests (103 routes, 103 answers, 103 verdicts) over the three sets.
 
 ### How we got here
 
@@ -206,6 +210,68 @@ Haiku and Sonnet ran with 30 rerank candidates (retrieval step 10, since reverte
 - **Memory still leaks into details.** The two ungrounded answers are small additions from knowing the novel: "their first interview after the murder" (q036) and "Zossima's story" for an unnamed passage (u13). Both are true, but not in the cited text.
 - **Limits.** The judge is the same model that answers, so it may share its blind spots; every answer it flagged in both runs was read by hand, and the verdicts held (the one wrong outcome, u03, came from a wrong note, not from the judge). Answers it passed were not all read. 13 unanswerable questions are enough to catch a systematic failure, not to estimate a rate.
 
+## General questions
+
+A question like "What is the novel about?" or "How does Ivan change over the novel?" has no answer in any 5 chunks: it needs the whole book. So before answering, a router decides what the question needs, and general questions are answered from summaries instead of chunks.
+
+### Summaries
+
+`src/summarize.py` runs once (Claude Opus 5.5, effort medium):
+
+1. every chapter (96) is summarized from its full text, with notes on what each character does and how they change in it;
+2. every book (12 and the Epilogue) is summarized from the summaries of its chapters, the same way;
+3. the novel is summarized from the summaries of its books.
+
+Character notes use fixed names (34 characters, from Fyodor Pavlovitch to Herzenstube), so one character's notes can be collected across the novel. The 110 summaries go to `data/processed/summaries.jsonl` and, with their embeddings, to the `summaries` table. The run took 110 requests, 1.0M input and 158k output tokens, $7.18.
+
+### Routes
+
+Claude Haiku 5.5 (effort low) reads the question and returns a route, the characters and the books it is about:
+
+| Route | When | What Claude gets |
+|---|---|---|
+| `fact` | a detail, a statement, a moment | the top 5 chunks, as before |
+| `overview` | the novel, a part or a book, a theme, an episode over several chapters | the novel and every book summary, and the 5 chapter summaries closest to the question; if the question names books, those books and all their chapters |
+| `character` | a character's arc or role, a relationship over the novel | the summaries of the novel, books and chapters, each cut to the notes on the named characters, in reading order |
+
+Answers from summaries cite them as [n] and say where things happen ("in Book V"); they carry no quotes, since a summary is not the text. Routing adds about 1.1 s and $0.0004 to a question.
+
+### Question set
+
+`evals/global_questions.jsonl` — 20 questions, each with the route it should take and a reference answer: `overview` (7, "What is the novel about?", "What happens at Dmitri's trial?"), `theme` (4, "What is the Grand Inquisitor about?"), `character` (9, "How does Dmitri change from the beginning of the novel to the end?", "What happens between Kolya Krassotkin and Ilusha?"). The reference answers were written by Claude from its knowledge of the novel, not from the text, and should be read by a person.
+
+### How we got here
+
+**1. First run** (`gen_2026-12-14_1741.json`): 17 of 20 correct, 3 partial. All three partial answers were routed to `fact` (the trial, the Grand Inquisitor, Kolya and Ilusha) and answered from 5 chunks, which hold only part of a story told over many chapters. None of the 83 old questions left the `fact` route; answerable 67 of 70 correct (one more than before: h07 is back with 50 rerank candidates).
+
+**2. Router prompt** (`gen_2026-12-14_1742.json`): "what happens in a whole episode" and "what a story told inside the novel is about" are overviews; "what happens between characters over the novel" is a character question. The examples in the prompt are not from the eval set.
+
+| Set | n | Result | Route as expected | Grounded |
+|---|---|---|---|---|
+| general | 20 | correct 20 | 20 | 20 |
+| answerable | 70 | correct 67, partial 2, no answer 1 | 70 `fact` | 70 |
+| unanswerable | 13 | refused 7, corrected 6, invented 0 | 12 `fact`, 1 `character` | 12 |
+
+The one unanswerable question routed to `character`, u09 ("What did Alyosha do in the thirteen years after his father's murder?"), was still refused: the summaries end where the novel ends.
+
+### Against the whole novel in context
+
+The novel is 661k tokens and fits in Sonnet's context, so the simplest answer to a general question is to send all of it. `evals/run_long_context.py` does that for the 20 questions, with the novel in a cached system block, and the same judge.
+
+| | Correct | Input per question | Cost per question | Time per question |
+|---|---|---|---|---|
+| summaries + router | 20 of 20 | 11.7k tokens (median, max 24k) | $0.030 | not timed here |
+| whole novel | 17 of 20, 3 partial | 661k tokens (from cache) | $0.071, plus $1.65 to write the cache each time it expires (5 minutes) | median 7.3 s, max 25 s |
+
+The whole novel misses details (Ivan's "everything is lawful" in Book II) and gets the order of events wrong (Dmitri spending the money at Mokroe), and its answers cite nothing a reader could check. The summaries cost $7.18 once; per question they are 2.4 times cheaper than the whole novel even with its cache warm, and use 50 times fewer input tokens. They can be no better than the summaries themselves: a detail a summary dropped is lost to every general question, which is why detail questions keep going to the chunks.
+
+```bash
+uv run python -m src.summarize               # build the summaries (resumable)
+uv run python -m evals.run_long_context      # the whole-novel baseline
+```
+
+**Limits.** 20 questions with references written by Claude, judged by Claude: enough to see that general questions now get answered and routing holds for facts, not to rank close approaches. Answers the judge passed were not read by hand.
+
 ## Web UI
 
 ```bash
@@ -215,9 +281,9 @@ uv run python -m src.app --port 8080
 
 Type a question and press Enter. The answer streams in as Claude writes it; when it is done, citations become links to the passages, and badges show whether it was answered from the passages, how many quotes were verified, the time and the cost. Rate the answer with 👍 or 👎 and, if you like, say what is wrong. Below it, the trace of the request:
 
-- a timeline of the steps: question embedding, vector search, rerank, Claude until the first text and to the end;
+- a timeline of the steps: routing, question embedding, vector search and rerank (or gathering the summaries), Claude until the first text and to the end;
 - tokens, cost and settings of the generation, and the quote check;
-- the 5 passages given to Claude, cited ones open, with verified quotes highlighted;
+- the 5 passages (or the summaries) given to Claude, cited ones open, with verified quotes highlighted;
 - all rerank candidates: rank after rerank, rank in vector search (and how far it moved), cosine similarity, rerank score, which went to Claude and which were cited.
 
 Every question is appended to `logs/questions.jsonl` and every rating to `logs/feedback.jsonl` (not in git; `--no-log` turns both off and hides the buttons). A question's line holds its `id`, the question, `status` (`done`, `error`, or `disconnected` if the page was closed mid-answer), the trace with all candidates and their scores, the passage ids, the answer with its citations and quote check, tokens, cost and timings. Passage texts are not stored, only ids. Questions from real use, especially the ones answered badly, are the material for a harder eval set.
@@ -230,7 +296,7 @@ tail -n 1 logs/questions.jsonl | python3 -m json.tool    # the last question in 
 
 A later rating of the same answer replaces the earlier one.
 
-The server is local (127.0.0.1) and has no authentication. It runs the same steps as `src.generate.answer_question` but one by one, to time and report each.
+The server is local (127.0.0.1) and has no authentication. It runs the same steps as `src.answer.answer_question` but one by one, to time and report each.
 
 ## Data
 
@@ -266,7 +332,7 @@ The `DATABASE_URL` above matches the credentials in `docker-compose.yml`.
 ```
 .
 ├── data/raw/karamazov.txt   # source text (Gutenberg #28054)
-├── data/processed/          # cleaned text and chunks.jsonl
+├── data/processed/          # cleaned text, chunks.jsonl and summaries.jsonl
 ├── docker-compose.yml       # Postgres 17 + pgvector
 ├── pyproject.toml           # project metadata and dependencies
 ├── src/                     # pipeline modules
