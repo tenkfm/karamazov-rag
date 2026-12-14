@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karamazov RAG</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
+    --accent: #3d5afe; --accent-soft: #e8ecff; --good: #1a7f37; --good-soft: #e3f4e8;
+    --warn: #b35900; --warn-soft: #fff1e0; --bad: #c62828; --bad-soft: #fde8e8;
+    --embed: #7e57c2; --search: #26a69a; --rerank: #ffa000; --claude: #3d5afe;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151517; --card: #1e1e21; --text: #ececef; --muted: #9a9aa2; --line: #2e2e33;
+      --accent: #8c9eff; --accent-soft: #262c4a; --good: #57c97a; --good-soft: #1b3324;
+      --warn: #ffb74d; --warn-soft: #3a2a14; --bad: #ef6b6b; --bad-soft: #3a1c1c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+       margin: 0 0 12px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px 20px; margin-bottom: 16px; }
+  form { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; resize: vertical; min-height: 48px; max-height: 200px; padding: 12px 14px;
+             font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line);
+             border-radius: 10px; outline: none; }
+  textarea:focus { border-color: var(--accent); }
+  button { font: inherit; font-weight: 600; padding: 12px 20px; border: 0; border-radius: 10px;
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  #answer { white-space: pre-wrap; font-size: 16px; min-height: 1.5em; }
+  #answer.streaming::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .cite { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 6px;
+          background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+          text-align: center; cursor: pointer; text-decoration: none; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--bg);
+           border: 1px solid var(--line); color: var(--muted); }
+  .badge.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .error { color: var(--bad); }
+  .timeline { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin-bottom: 10px;
+              background: var(--bg); }
+  .timeline div { height: 100%; min-width: 2px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px;
+            font-size: 13px; }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .legend .ms { font-family: var(--mono); }
+  .legend .detail { color: var(--muted); font-size: 12px; padding-left: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line);
+       padding: 6px 8px; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+  tr.selected td { background: var(--accent-soft); }
+  tr.cut td { border-bottom: 2px dashed var(--accent); }
+  .snippet { color: var(--muted); font-size: 12px; }
+  .bar { position: relative; height: 6px; width: 90px; background: var(--bg); border-radius: 3px;
+         display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--rerank); border-radius: 3px; }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-left: 4px; }
+  .tag.ctx { background: var(--accent-soft); color: var(--accent); }
+  .tag.cited { background: var(--good-soft); color: var(--good); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+  details.cited { border-color: var(--good); }
+  details:target { outline: 2px solid var(--accent); }
+  summary { cursor: pointer; font-size: 14px; }
+  summary .id { font-family: var(--mono); color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .passage { white-space: pre-wrap; font-size: 14px; margin-top: 10px; }
+  mark { background: var(--good-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .quotes { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  .quotes li { margin-bottom: 4px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 20px;
+           font-size: 13px; }
+  .grid2 .k { color: var(--muted); }
+  .grid2 .v { font-family: var(--mono); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Brothers Karamazov — RAG</h1>
+  <div class="sub">Answers only from passages of Constance Garnett's translation, with citations.</div>
+
+  <div class="card">
+    <form id="form">
+      <textarea id="q" rows="2" placeholder="Ask a question about the novel…" autofocus></textarea>
+      <button id="ask" type="submit">Ask</button>
+    </form>
+    <div class="hint">Enter to ask, Shift+Enter for a new line.</div>
+  </div>
+
+  <div class="card hidden" id="answerCard">
+    <h2>Answer</h2>
+    <div id="answer"></div>
+    <div class="badges" id="badges"></div>
+  </div>
+
+  <div class="card hidden" id="traceCard">
+    <h2>Trace</h2>
+    <div class="timeline" id="timeline"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="card hidden" id="claudeCard">
+    <h2>Generation</h2>
+    <div class="grid2" id="claude"></div>
+    <div id="quotesBox" class="hidden" style="margin-top:14px">
+      <h2>Quote check</h2>
+      <ul class="quotes" id="quotes"></ul>
+    </div>
+  </div>
+
+  <div class="card hidden" id="passagesCard">
+    <h2>Passages given to Claude</h2>
+    <div id="passages"></div>
+  </div>
+
+  <div class="card hidden" id="candidatesCard">
+    <h2 id="candidatesTitle">Rerank candidates</h2>
+    <table>
+      <thead><tr>
+        <th>#</th><th>vector #</th><th>chunk</th><th>similarity</th><th>rerank score</th>
+      </tr></thead>
+      <tbody id="candidates"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const COLORS = {embed: "var(--embed)", vector_search: "var(--search)", rerank: "var(--rerank)",
+                claude_first_text: "var(--claude)", claude_rest: "var(--accent-soft)"};
+const LABELS = {embed: "Embed question", vector_search: "Vector search", rerank: "Rerank",
+                claude_first_text: "Claude: until first text", claude_rest: "Claude: rest of answer"};
+
+let source = null;
+let state = {};
+
+function show(id) { $(id).classList.remove("hidden"); }
+
+function reset() {
+  state = {steps: {}, passages: [], text: ""};
+  for (const id of ["answer", "badges", "timeline", "legend", "claude", "quotes", "passages", "candidates"])
+    $(id).innerHTML = "";
+  for (const id of ["traceCard", "claudeCard", "passagesCard", "candidatesCard", "quotesBox"])
+    $(id).classList.add("hidden");
+  show("answerCard");
+  $("answer").className = "streaming";
+}
+
+function ask(question) {
+  if (source) source.close();
+  reset();
+  $("ask").disabled = true;
+  source = new EventSource("/ask?q=" + encodeURIComponent(question));
+  source.addEventListener("trace", (e) => onTrace(JSON.parse(e.data)));
+  source.addEventListener("passages", (e) => onPassages(JSON.parse(e.data).passages));
+  source.addEventListener("delta", (e) => {
+    state.text += JSON.parse(e.data).text;
+    $("answer").textContent = state.text;
+  });
+  source.addEventListener("done", (e) => { finish(); onDone(JSON.parse(e.data)); });
+  source.addEventListener("error", (e) => {
+    finish();
+    const message = e.data ? JSON.parse(e.data).message : "Connection lost.";
+    $("answer").innerHTML += `<div class="error">${esc(message)}</div>`;
+  });
+}
+
+function finish() {
+  if (source) { source.close(); source = null; }
+  $("ask").disabled = false;
+  $("answer").className = "";
+}
+
+function onTrace(t) {
+  state.steps[t.step] = t;
+  show("traceCard");
+  renderTimeline();
+  if (t.step === "rerank") renderCandidates(t);
+}
+
+function renderTimeline(done) {
+  const s = state.steps;
+  const parts = [];
+  for (const step of ["embed", "vector_search", "rerank"])
+    if (s[step]) parts.push([step, s[step].ms]);
+  if (done) {
+    const tm = done.timings_ms;
+    parts.push(["claude_first_text", tm.claude_first_text]);
+    parts.push(["claude_rest", Math.max(0, tm.claude - tm.claude_first_text)]);
+  }
+  const total = parts.reduce((a, [, ms]) => a + ms, 0) || 1;
+  $("timeline").innerHTML = parts.map(([step, ms]) =>
+    `<div title="${LABELS[step]}: ${ms} ms" style="width:${100 * ms / total}%;background:${COLORS[step]}"></div>`
+  ).join("");
+  const detail = {
+    embed: s.embed && `${s.embed.model}, ${s.embed.dimension} dims, ${s.embed.tokens} tokens`,
+    vector_search: s.vector_search && `${s.vector_search.n} candidates, HNSW ef_search ${s.vector_search.ef_search}`,
+    rerank: s.rerank && `${s.rerank.model}, ${s.rerank.candidates.length} candidates, ${s.rerank.tokens.toLocaleString()} tokens`,
+    claude_first_text: done && `${done.model}, effort ${done.effort}`,
+    claude_rest: done && `${done.output_tokens} output tokens`,
+  };
+  $("legend").innerHTML = parts.map(([step, ms]) => `
+    <div><span class="dot" style="background:${COLORS[step]}"></span>${LABELS[step]}
+      <span class="ms">${Math.round(ms).toLocaleString()} ms</span>
+      <div class="detail">${esc(detail[step] || "")}</div></div>`).join("") +
+    (done ? `<div><b>Total <span class="ms">${Math.round(done.timings_ms.total).toLocaleString()} ms</span></b></div>` : "");
+}
+
+function renderCandidates(t, cited = new Set()) {
+  show("candidatesCard");
+  $("candidatesTitle").textContent =
+    `Rerank candidates: ${t.candidates.length} from vector search, top ${t.k} go to Claude`;
+  const max = Math.max(...t.candidates.map((c) => c.rerank_score), 1e-9);
+  $("candidates").innerHTML = t.candidates.map((c) => {
+    const move = c.vector_rank - c.rank;
+    const arrow = move > 0 ? `<span class="up">↑${move}</span>` : move < 0 ? `<span class="down">↓${-move}</span>` : "";
+    const selected = c.rank <= t.k;
+    const tags = (selected ? `<span class="tag ctx">[${c.rank}] → Claude</span>` : "") +
+                 (cited.has(c.rank) ? `<span class="tag cited">cited</span>` : "");
+    return `<tr class="${selected ? "selected" : ""} ${c.rank === t.k ? "cut" : ""}">
+      <td class="num">${c.rank}</td>
+      <td class="num">${c.vector_rank} ${arrow}</td>
+      <td>${esc(c.path)} <span class="snippet">${esc(c.id)}</span>${tags}
+        <div class="snippet">${esc(c.snippet)}…</div></td>
+      <td class="num">${c.similarity.toFixed(3)}</td>
+      <td class="num"><span class="bar"><span style="width:${100 * c.rerank_score / max}%"></span></span>${c.rerank_score.toFixed(3)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function onPassages(passages) {
+  state.passages = passages;
+  show("passagesCard");
+  renderPassages(new Set(), []);
+}
+
+function renderPassages(cited, quotes) {
+  $("passages").innerHTML = state.passages.map((p) => {
+    let text = esc(p.text);
+    for (const q of quotes)  // highlight verified quotes in the passages that hold them
+      if (q.status === "cited" && cited.has(p.n)) text = highlight(text, esc(q.quote));
+    return `<details id="p${p.n}" class="${cited.has(p.n) ? "cited" : ""}" ${cited.has(p.n) ? "open" : ""}>
+      <summary><b>[${p.n}]</b> ${esc(p.path)}<span class="id">${esc(p.id)} · rerank ${p.score.toFixed(3)}</span>
+        ${cited.has(p.n) ? '<span class="tag cited">cited</span>' : ""}</summary>
+      <div class="passage">${text}</div></details>`;
+  }).join("");
+}
+
+function highlight(html, quote) {
+  // Exact match only (case-insensitive); the server-side check is more lenient.
+  const core = quote.replace(/^[\s.,;:!?'"—-]+|[\s.,;:!?'"—-]+$/g, "");
+  if (core.length < 4) return html;
+  const i = html.toLowerCase().indexOf(core.toLowerCase());
+  if (i < 0) return html;
+  return html.slice(0, i) + "<mark>" + html.slice(i, i + core.length) + "</mark>" + html.slice(i + core.length);
+}
+
+function onDone(d) {
+  const cited = new Set(d.citations);
+  if (d.answer === null) {
+    $("answer").innerHTML = `<span class="error">No answer (stop reason: ${esc(d.stop_reason)}).</span>`;
+  } else {
+    $("answer").innerHTML = esc(d.answer).replace(/\[(\d+)\]/g,
+      (m, n) => `<a class="cite" href="#p${n}" title="${esc(state.passages[n - 1]?.path || "")}">${n}</a>`);
+  }
+  const verified = d.quotes.filter((q) => q.status === "cited").length;
+  const badges = [];
+  if (d.answerable === true) badges.push(["good", "answered from passages"]);
+  if (d.answerable === false) badges.push(["warn", "passages do not contain the answer"]);
+  if (d.quotes.length)
+    badges.push([verified === d.quotes.length ? "good" : "bad", `quotes verified ${verified}/${d.quotes.length}`]);
+  if (d.invalid_citations.length) badges.push(["bad", `invalid citations ${d.invalid_citations.join(", ")}`]);
+  if (d.answerable && !d.citations.length) badges.push(["bad", "no citations"]);
+  badges.push(["", `${(d.timings_ms.total / 1000).toFixed(1)} s`]);
+  if (d.cost_usd !== null) badges.push(["", `Claude $${d.cost_usd.toFixed(5)}`]);
+  $("badges").innerHTML = badges.map(([cls, text]) => `<span class="badge ${cls}">${esc(text)}</span>`).join("");
+
+  renderTimeline(d);
+  if (state.steps.rerank) renderCandidates(state.steps.rerank, cited);
+  renderPassages(cited, d.quotes);
+
+  show("claudeCard");
+  const rows = [
+    ["model", d.model], ["effort", d.effort], ["retrieval mode", d.mode],
+    ["input tokens", d.input_tokens.toLocaleString()], ["output tokens", d.output_tokens.toLocaleString()],
+    ["Claude cost", d.cost_usd === null ? "unknown" : "$" + d.cost_usd.toFixed(5)],
+    ["Voyage tokens", `embed ${d.voyage_tokens.embed}, rerank ${d.voyage_tokens.rerank.toLocaleString()}`],
+    ["time to first text", `${Math.round(d.timings_ms.claude_first_text)} ms`],
+    ["stop reason", d.stop_reason], ["answerable", String(d.answerable)],
+    ["citations", d.citations.join(", ") || "none"],
+  ];
+  $("claude").innerHTML = rows.map(([k, v]) =>
+    `<div><span class="k">${esc(k)}:</span> <span class="v">${esc(v)}</span></div>`).join("");
+  if (d.quotes.length) {
+    show("quotesBox");
+    const icon = {cited: "✓", uncited: "⚠ only in an uncited passage:", not_found: "✗ not in any passage:"};
+    $("quotes").innerHTML = d.quotes.map((q) =>
+      `<li class="${q.status === "cited" ? "up" : "down"}">${icon[q.status]} “${esc(q.quote)}”</li>`).join("");
+  }
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q) ask(q);
+});
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); }
+});
+</script>
+</body>
+</html>

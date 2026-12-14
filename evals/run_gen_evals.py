@@ -79,6 +79,8 @@ RESULTS_PREFIX = "gen_"
 
 MODE = DEFAULT_MODE
 WORKERS = 8  # parallel Claude requests
+# The judge stays on Opus whatever model answers, so runs stay comparable.
+JUDGE_MODEL = "claude-opus-5-5"
 JUDGE_EFFORT = "medium"
 
 CORRECTNESS = ("correct", "partial", "incorrect", "no_answer")
@@ -311,10 +313,10 @@ def judge_answers(
             continue
         spec = SETS[item["set"]]
         prompt = judge_prompt(item, answer)
-        key = claude.key(MODEL, JUDGE_EFFORT, spec["judge_prompt"], spec["schema"], prompt)
+        key = claude.key(JUDGE_MODEL, JUDGE_EFFORT, spec["judge_prompt"], spec["schema"], prompt)
         keys.append(key)
         requests[key] = partial(
-            ask_claude, prompt, spec["judge_prompt"], spec["schema"], JUDGE_EFFORT
+            ask_claude, prompt, spec["judge_prompt"], spec["schema"], JUDGE_EFFORT, JUDGE_MODEL
         )
     claude.fill(requests, "judge")
     return [claude.get(key)[0] if key else None for key in keys]
@@ -492,6 +494,7 @@ def main() -> int:
             "k": K,
             "model": MODEL,
             "effort": EFFORT,
+            "judge_model": JUDGE_MODEL,
             "judge_effort": JUDGE_EFFORT,
             **git_state(),
             "n_questions": {name: sum(i["set"] == name for i in items) for name in SETS},

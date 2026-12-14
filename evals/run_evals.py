@@ -45,7 +45,7 @@ CACHE_DIR = ROOT / "evals" / "cache"
 EMBED_CACHE_PATH = CACHE_DIR / "query_embeddings.json"
 RERANK_CACHE_PATH = CACHE_DIR / "rerank.json"
 
-RECALL_KS = (1, 5, 10, 50)
+RECALL_KS = (1, 5, 10, TOP_N)  # recall@TOP_N: the most a reranker can reach
 MRR_K = 10
 FAIL_K = 5  # a question fails if no mode has gold in the top FAIL_K
 SAVED_TOP = 10  # top ids saved per question and mode

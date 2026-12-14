@@ -8,8 +8,8 @@ Four modes, compared on evals (see evals/run_evals.py):
 - hybrid+rerank:  top-N after fusion, reranked by Voyage rerank-2.5
 - vector+rerank:  top-N by vector search, reranked by Voyage rerank-2.5
 
-vector+rerank is the default: on the evals it ties with hybrid+rerank on
-recall@5 and has a higher recall@50, without the keyword search.
+vector+rerank is the default: on the evals it matches or beats
+hybrid+rerank, without the keyword search.
 
 Usage:
     from src.retrieve import retrieve
@@ -32,7 +32,10 @@ from voyageai.client import Client
 
 from src.config import DATABASE_URL, DIMENSION, EMBED_MODEL, RERANK_MODEL, with_retries
 
-TOP_N = 50  # candidates from each search, and passed to the reranker
+# Candidates from each search, and passed to the reranker. 30, not 50: on
+# the evals every gold chunk found in the vector top 50 is in the top 30,
+# and the reranker reads 40% fewer tokens.
+TOP_N = 30
 RRF_K = 60  # Reciprocal Rank Fusion constant
 TS_CONFIG = "english"
 KEYWORD_OPERATOR = "or"  # "or": any word matches; "and": all words must match

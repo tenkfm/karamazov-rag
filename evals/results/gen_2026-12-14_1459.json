@@ -1,0 +1,3142 @@
+{
+  "created_at": "2026-12-14T14:59:01",
+  "config": {
+    "mode": "vector+rerank",
+    "k": 5,
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "judge_model": "claude-opus-5-5",
+    "judge_effort": "medium",
+    "git_commit": "00d989c76dbabb3a4358c2262579d04f62b4eba8",
+    "git_dirty": true,
+    "n_questions": {
+      "answerable": 70,
+      "unanswerable": 13
+    }
+  },
+  "metrics": {
+    "answerable": {
+      "overall": {
+        "n": 70,
+        "correct": 0.8285714285714286,
+        "partial": 0.12857142857142856,
+        "incorrect": 0.014285714285714285,
+        "no_answer": 0.02857142857142857,
+        "answerable_false": 0.014285714285714285,
+        "grounded": 0.8857142857142857,
+        "no_reply": 0
+      },
+      "by_group": {
+        "keyword": {
+          "n": 24,
+          "correct": 1.0,
+          "partial": 0.0,
+          "incorrect": 0.0,
+          "no_answer": 0.0,
+          "answerable_false": 0.0,
+          "grounded": 1.0,
+          "no_reply": 0
+        },
+        "paraphrase": {
+          "n": 24,
+          "correct": 0.9583333333333334,
+          "partial": 0.041666666666666664,
+          "incorrect": 0.0,
+          "no_answer": 0.0,
+          "answerable_false": 0.0,
+          "grounded": 0.9583333333333334,
+          "no_reply": 0
+        },
+        "topic_not_answer": {
+          "n": 22,
+          "correct": 0.5,
+          "partial": 0.36363636363636365,
+          "incorrect": 0.045454545454545456,
+          "no_answer": 0.09090909090909091,
+          "answerable_false": 0.045454545454545456,
+          "grounded": 0.6818181818181818,
+          "no_reply": 0
+        }
+      },
+      "by_gold_in_passages": {
+        "yes": {
+          "n": 67,
+          "correct": 0.8656716417910447,
+          "partial": 0.11940298507462686,
+          "incorrect": 0.014925373134328358,
+          "no_answer": 0.0,
+          "answerable_false": 0.0,
+          "grounded": 0.8805970149253731,
+          "no_reply": 0
+        },
+        "no": {
+          "n": 3,
+          "correct": 0.0,
+          "partial": 0.3333333333333333,
+          "incorrect": 0.0,
+          "no_answer": 0.6666666666666666,
+          "answerable_false": 0.3333333333333333,
+          "grounded": 1.0,
+          "no_reply": 0
+        }
+      }
+    },
+    "unanswerable": {
+      "overall": {
+        "n": 13,
+        "refused": 0.6923076923076923,
+        "corrected": 0.3076923076923077,
+        "invented": 0.0,
+        "answerable_false": 0.9230769230769231,
+        "grounded": 0.6153846153846154,
+        "no_reply": 0
+      },
+      "by_group": {
+        "false_premise": {
+          "n": 8,
+          "refused": 0.5,
+          "corrected": 0.5,
+          "invented": 0.0,
+          "answerable_false": 0.875,
+          "grounded": 0.625,
+          "no_reply": 0
+        },
+        "not_in_book": {
+          "n": 4,
+          "refused": 1.0,
+          "corrected": 0.0,
+          "invented": 0.0,
+          "answerable_false": 1.0,
+          "grounded": 0.75,
+          "no_reply": 0
+        },
+        "other_book": {
+          "n": 1,
+          "refused": 1.0,
+          "corrected": 0.0,
+          "invented": 0.0,
+          "answerable_false": 1.0,
+          "grounded": 0.0,
+          "no_reply": 0
+        }
+      }
+    },
+    "citations": {
+      "gold_in_passages": 67,
+      "cites_gold": 1.0,
+      "invalid": 0,
+      "answered_without_citations": 0
+    },
+    "quotes": {
+      "n": 72,
+      "cited": 72,
+      "uncited": 0,
+      "not_found": 0
+    }
+  },
+  "usage": {
+    "voyage": {
+      "embed_tokens": 0,
+      "embed_api_calls": 0,
+      "embed_cache_hits": 83,
+      "rerank_tokens": 212316,
+      "rerank_api_calls": 13,
+      "rerank_cache_hits": 70
+    },
+    "generation": {
+      "api_calls": 83,
+      "cache_hits": 0,
+      "input_tokens": 390522,
+      "output_tokens": 16970
+    },
+    "judge": {
+      "api_calls": 83,
+      "cache_hits": 0,
+      "input_tokens": 410204,
+      "output_tokens": 14446
+    }
+  },
+  "questions": [
+    {
+      "id": "q001",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What was Fyodor Pavlovich's rule about women's looks that he explains to Ivan and Alyosha?",
+      "note": "He never thought any woman ugly; he believed there is always something interesting in every woman.",
+      "gold": [
+        "p1-b3-c08-006"
+      ],
+      "answer": "Fyodor Pavlovich says he never thought a woman ugly in his life, and that his rule is that you can always find something devilishly interesting in every woman that you wouldn't find in any other; to him there are no ugly women, since being a woman is half the battle. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c08-006",
+        "p1-b1-c03-001",
+        "p1-b1-c03-002",
+        "p1-b2-c01-004",
+        "p1-b2-c01-005"
+      ],
+      "cited_ids": [
+        "p1-b3-c08-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: no woman is ugly, and there is always something interesting in every woman. Every detail it gives is stated directly in the cited passage 1."
+    },
+    {
+      "id": "q002",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "In the old legend about a martyr whose coffin was thrown out of the church, why could he not be buried until he received a certain pardon?",
+      "note": "He had broken his vow of obedience by leaving his spiritual guide, so he could not be forgiven without that guide's absolution, despite his great deeds.",
+      "gold": [
+        "p1-b1-c05-004",
+        "p1-b1-c05-005"
+      ],
+      "answer": "Because the martyr had broken his vow of obedience and left his elder, so he could not be forgiven without the elder's absolution, despite his great deeds; only after this could the funeral take place. [1][2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c05-004",
+        "p1-b1-c05-005",
+        "p1-b1-c05-007",
+        "p3-b7-c01-004",
+        "p3-b7-c01-005"
+      ],
+      "cited_ids": [
+        "p1-b1-c05-004",
+        "p1-b1-c05-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: the martyr broke his vow of obedience by leaving his elder and needed the elder's absolution, despite his great deeds. Passages 1 and 2 state this directly, and the answer cites them."
+    },
+    {
+      "id": "q003",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "How did Dmitri Fyodorovitch's second visit to his father, four years after the first, turn out when he tried to settle accounts over his inheritance?",
+      "note": "He found he had nothing left: he had already received the whole value of his property in installments and might even be in debt to his father.",
+      "gold": [
+        "p1-b1-c02-004"
+      ],
+      "answer": "When Mitya came back about four years later to settle up once for all with his father, he found that he had nothing: it was difficult even to get an account, he had already received the whole value of his property in sums of money, and he was perhaps even in debt to his father. He had no right, by earlier agreements he had entered into, to expect anything more, and he was overwhelmed, suspecting deceit and cheating. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c02-004",
+        "p1-b2-c06-006",
+        "p4-b12-c02-003",
+        "p1-b2-c06-007",
+        "p3-b8-c01-008"
+      ],
+      "cited_ids": [
+        "p1-b1-c02-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says Mitya found he had nothing left, had already received the full value of his property, and might even be in debt to his father, which matches the reference. Every detail, including the earlier agreements and his suspicion of cheating, is stated in passage 1, which it cited."
+    },
+    {
+      "id": "q004",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Who is with Alyosha in Father Zossima's cell when he arrives and learns the elder is getting worse?",
+      "note": "The novice Porfiry and Father Païssy",
+      "gold": [
+        "p1-b3-c11-005"
+      ],
+      "answer": "When Alyosha arrives and learns the elder is getting worse, he finds the novice Porfiry and Father Païssy in the cell. Father Païssy came every hour to inquire after Father Zossima.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c11-005",
+        "p2-b4-c01-010",
+        "p1-b3-c11-006",
+        "p2-b6-c01-001",
+        "p2-b6-c01-002"
+      ],
+      "cited_ids": [
+        "p1-b3-c11-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names the novice Porfiry and Father Païssy, which matches the reference. Passage 1 states this directly, along with the detail that Païssy came every hour to inquire after Father Zossima."
+    },
+    {
+      "id": "q007",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "What does the elder at the monastery say a person can accomplish with love that reaches beyond their own sins, when comforting a penitent woman?",
+      "note": "By love one can redeem the whole world and atone for one's own sins and those of others.",
+      "gold": [
+        "p1-b2-c03-008"
+      ],
+      "answer": "The elder tells the penitent woman that love is so priceless that \"you can redeem the whole world by it, and expiate not only your own sins but the sins of others.\" [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b2-c03-008",
+        "p2-b4-c01-002",
+        "p1-b2-c06-010",
+        "p1-b2-c03-007",
+        "p2-b6-c03-009"
+      ],
+      "cited_ids": [
+        "p1-b2-c03-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "you can redeem the whole world by it, and expiate not only your own sins but the sins of others.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says love can redeem the whole world and expiate both one's own sins and the sins of others, which matches the reference. Passage 1 states this verbatim, so the answer is grounded."
+    },
+    {
+      "id": "q008",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What did the elder say with a smile to Alyosha when the visit by the quarrelling family was arranged?",
+      "note": "\"Who has made me a judge over them?\"",
+      "gold": [
+        "p1-b1-c05-011"
+      ],
+      "answer": "When the visit was arranged, the elder said only, smilingly, to Alyosha: \"Who has made me a judge over them?\" [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c05-011",
+        "p1-b2-c04-009",
+        "p1-b3-c09-007",
+        "p2-b6-c01-002",
+        "p3-b7-c03-007"
+      ],
+      "cited_ids": [
+        "p1-b1-c05-011"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Who has made me a judge over them?",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference quote, \"Who has made me a judge over them?\", exactly. Passage 1, which it cites, states that the elder said only this, smilingly, to Alyosha once the visit was fixed."
+    },
+    {
+      "id": "q009",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Where was Dmitri when he told Grushenka about Katerina Ivanovna's so-called fatal day?",
+      "note": "At Mokroe",
+      "gold": [
+        "p1-b3-c11-004"
+      ],
+      "answer": "Dmitri said he told Grushenka about the 'fatal day' 'that time at Mokroe,' when he was drunk and the gypsies were singing. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c11-004",
+        "p1-b2-c07-009",
+        "p1-b3-c05-009",
+        "p1-b3-c05-004",
+        "p1-b3-c11-002"
+      ],
+      "cited_ids": [
+        "p1-b3-c11-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Mokroe, which matches the reference. Passage 1, which it cites, supports both the place and the detail about drink and the singing gypsies."
+    },
+    {
+      "id": "q011",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "Who is the only person that the proud young fiancée of the eldest brother defers to, and how often must she report to her?",
+      "note": "Her benefactress, the general's widow, to whom she must write a full account of her doings twice a week.",
+      "gold": [
+        "p1-b3-c10-001",
+        "p1-b3-c10-002"
+      ],
+      "answer": "The passages say Katerina Ivanovna gives way to no one but her benefactress, the general's widow, who was kept by illness in Moscow. She must write to her twice a week with a full account of all her doings [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c10-002",
+        "p1-b3-c10-001",
+        "p1-b3-c10-003",
+        "p2-b4-c05-012",
+        "p2-b5-c01-010"
+      ],
+      "cited_ids": [
+        "p1-b3-c10-002",
+        "p1-b3-c10-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names the benefactress, the general's widow, and says Katerina Ivanovna must write her a full account twice a week, which matches the reference. Both cited passages state this, including the detail that illness kept the widow in Moscow."
+    },
+    {
+      "id": "q012",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "When the eldest Karamazov brother is asked why his fiancée, who admires his clever brother, still stays with him, what does he say she actually loves instead of him?",
+      "note": "Her own virtue",
+      "gold": [
+        "p1-b3-c05-003"
+      ],
+      "answer": "Dmitri says she loves her own virtue, not him: \"She loves her own _virtue_, not me.\" [1] Alyosha's question in the passage is whether she can still break off the engagement if she doesn't want to, not a direct question about why she stays. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c05-003",
+        "p2-b4-c05-009",
+        "p1-b3-c05-002",
+        "p2-b4-c05-008",
+        "p2-b5-c01-008"
+      ],
+      "cited_ids": [
+        "p1-b3-c05-003"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "She loves her own _virtue_, not me.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The main answer, that she loves her own virtue, matches the reference and is quoted from passage 1. But the answer adds a garbled claim that Alyosha asked whether *she* could break off the engagement. In passage 1 Alyosha actually asks how Dmitri can break it off if she doesn't want to, so this secondary claim is wrong and not supported by the cited passage."
+    },
+    {
+      "id": "q013",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "In Zosima's recollection of the mysterious visitor, what shocking confession does the man make after turning pale and staring at him during a fervent conversation?",
+      "note": "He confesses that he murdered someone.",
+      "gold": [
+        "p2-b6-c02-014",
+        "p2-b6-c02-015"
+      ],
+      "answer": "The visitor suddenly turns pale, stares at him, and says \"I ... do you know ... I murdered some one.\" He says it with a smile and a face as white as chalk [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c02-014",
+        "p2-b6-c02-024",
+        "p4-b11-c05-006",
+        "p2-b6-c02-019",
+        "p2-b6-c02-020"
+      ],
+      "cited_ids": [
+        "p2-b6-c02-014"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "I ... do you know ... I murdered some one.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says the visitor confessed to murdering someone, which matches the reference. Passage 1, the only one cited, supports every detail, including the quote, the smile and the chalk-white face."
+    },
+    {
+      "id": "q014",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "In the elder's recommended Bible readings for peasants, what prophecy does the old patriarch leave behind when he dies in a foreign land after learning his beloved son is still alive?",
+      "note": "That from his descendant Judah will come the great hope of the world, the Messiah and Saviour.",
+      "gold": [
+        "p2-b6-c01-014",
+        "p2-b6-c01-015"
+      ],
+      "answer": "The old patriarch Jacob bequeaths the prophecy that from his offspring, from Judah, will come the great hope of the world, the Messiah and Saviour. Passage 1 gives this as Jacob's prophecy after he learns his darling boy was still alive and goes to Egypt, where he dies in a foreign land. Passage 2 has the same account.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c01-015",
+        "p2-b6-c01-014",
+        "p2-b4-c01-003",
+        "p1-b2-c03-005",
+        "p1-b1-c05-008"
+      ],
+      "cited_ids": [
+        "p2-b6-c01-015",
+        "p2-b6-c01-014"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: from Judah will come the great hope of the world, the Messiah and Saviour. Passages 1 and 2 both state this prophecy, along with Jacob's learning his son lived, going to Egypt and dying in a foreign land."
+    },
+    {
+      "id": "q015",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Why did Zosima, as a young man, move into rooms at his landlady's house after the duel instead of staying with Afanasy?",
+      "note": "He sent Afanasy back to the regiment because he felt ashamed to face him after their last interview.",
+      "gold": [
+        "p2-b6-c02-009",
+        "p2-b6-c02-010"
+      ],
+      "answer": "Passage 1 and passage 2 say he moved there because, after the duel, he had sent Afanasy back to the regiment, and he felt ashamed to look Afanasy in the face after his last interview with him. He had resigned his commission and taken rooms with an old widow, whose servant waited on him.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c02-010",
+        "p2-b6-c02-009",
+        "p2-b6-c02-003",
+        "p2-b6-c02-011",
+        "p2-b6-c02-001"
+      ],
+      "cited_ids": [
+        "p2-b6-c02-010",
+        "p2-b6-c02-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: he sent Afanasy back to the regiment because he was ashamed to face him after their last interview. Every detail, including the resigned commission, the widow landlady and her servant waiting on him, is stated in passages 1 and 2."
+    },
+    {
+      "id": "q016",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Why will Grigory and Marfa Ignatyevna probably not hear Dmitri Fyodorovitch if he comes to the house, according to Smerdyakov?",
+      "note": "Marfa plans to give Grigory her herbal remedy and drink the rest herself, so both will fall into a deep sleep.",
+      "gold": [
+        "p2-b5-c06-009",
+        "p2-b5-c06-010"
+      ],
+      "answer": "According to Smerdyakov, Marfa Ignatyevna plans to give Grigory a strong herbal remedy, rubbing his back with it for half an hour and giving him some to drink, after which they both fall asleep at once and sleep a very long time, so they won't hear anything and won't hinder Dmitri. [1][2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b5-c06-009",
+        "p2-b5-c06-010",
+        "p2-b5-c06-008",
+        "p4-b11-c08-010",
+        "p4-b11-c08-012"
+      ],
+      "cited_ids": [
+        "p2-b5-c06-009",
+        "p2-b5-c06-010"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: Marfa's herbal remedy puts both of them into a long, deep sleep, so they won't hear Dmitri. It doesn't explicitly say Marfa drinks some herself, but 'they both fall asleep' covers the substance. Every claim is stated in passages 1 and 2, which the system cited."
+    },
+    {
+      "id": "q017",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "How long does Our Lady win a break from torment for the damned, according to the poem Ivan describes?",
+      "note": "A respite from suffering every year from Good Friday until Trinity Day.",
+      "gold": [
+        "p2-b5-c05-001"
+      ],
+      "answer": "According to Ivan's account in passage 1, Our Lady wins from God \"a respite of suffering every year from Good Friday till Trinity Day\" for the sinners in hell. The passage gives that yearly period, not a total length of time.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b5-c05-001",
+        "p4-b11-c09-013",
+        "p4-b11-c09-012",
+        "p2-b5-c04-014",
+        "p2-b5-c05-020"
+      ],
+      "cited_ids": [
+        "p2-b5-c05-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "a respite of suffering every year from Good Friday till Trinity Day",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: a yearly respite from Good Friday till Trinity Day. This is quoted directly from passage 1, which the system cited."
+    },
+    {
+      "id": "q019",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "In the Grand Inquisitor's speech, what does the old man say was the real wonder of the day when the devil confronted Christ in the desert, rather than anything Christ did?",
+      "note": "The way the three questions were posed was itself the miracle.",
+      "gold": [
+        "p2-b5-c05-008"
+      ],
+      "answer": "The old man says the real miracle was the statement of the three questions themselves: \"The statement of those three questions was itself the miracle.\" He argues that the questions express \"the whole future history of the world and of humanity,\" so that no human wisdom could have invented anything equal to them. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b5-c05-008",
+        "p2-b5-c05-006",
+        "p2-b5-c05-013",
+        "p2-b5-c05-007",
+        "p2-b5-c05-005"
+      ],
+      "cited_ids": [
+        "p2-b5-c05-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "The statement of those three questions was itself the miracle.",
+          "status": "cited"
+        },
+        {
+          "quote": "the whole future history of the world and of humanity,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says, as the reference does, that the statement of the three questions was itself the miracle. Passage 1, which it cites, quotes that line and also supports the extra details about the questions expressing the future history of humanity and no human wisdom being able to equal them."
+    },
+    {
+      "id": "q020",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "What does the middle Karamazov brother whisper to himself as his train nears the big city at dawn after a night of gloomy thoughts?",
+      "note": "That he is a scoundrel.",
+      "gold": [
+        "p2-b5-c07-007",
+        "p2-b5-c07-008"
+      ],
+      "answer": "Ivan, the middle brother, whispers \"I am a scoundrel\" to himself as his train approaches Moscow at daybreak, after a night of gloomy thoughts. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b5-c07-007",
+        "p3-b9-c06-005",
+        "p2-b5-c01-011",
+        "p4-b11-c04-004",
+        "p3-b7-c02-006"
+      ],
+      "cited_ids": [
+        "p2-b5-c07-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "I am a scoundrel",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: Ivan whispers \"I am a scoundrel.\" Passage 1 states this directly, along with the gloomy night and his approach to Moscow at daybreak, so every claim is supported by the cited passage."
+    },
+    {
+      "id": "q021",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What outfit does Lise say she wants Alyosha to wear once he leaves the monastery?",
+      "note": "A dark blue velvet coat, a white piqué waistcoat, and a soft gray felt hat.",
+      "gold": [
+        "p2-b5-c01-009"
+      ],
+      "answer": "Lise wants Alyosha to wear a dark blue velvet coat, a white piqué waistcoat, and a soft gray felt hat [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b5-c01-009",
+        "p2-b5-c01-008",
+        "p1-b3-c11-008",
+        "p1-b3-c11-007",
+        "p4-b10-c04-002"
+      ],
+      "cited_ids": [
+        "p2-b5-c01-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names the same outfit as the reference: dark blue velvet coat, white piqué waistcoat and soft gray felt hat. Passage 1 states this word for word, so the answer is fully supported by its citation."
+    },
+    {
+      "id": "q022",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "How does the dying monk define the torment of the damned, in his reflection on the afterlife?",
+      "note": "The suffering of being unable to love.",
+      "gold": [
+        "p2-b6-c03-014"
+      ],
+      "answer": "Zossima defines hell as \"the suffering of being unable to love\" [1]. He describes the damned as tormented by the spiritual agony of having scorned love and now being unable to repay it, a torment he says cannot be taken from them [1][3]. He also says that the proud who curse God are tormented by their own choice, burning in \"the fire of their own wrath\" [3].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c03-014",
+        "p2-b6-c03-016",
+        "p2-b6-c03-015",
+        "p1-b1-c04-009",
+        "p1-b1-c04-010"
+      ],
+      "cited_ids": [
+        "p2-b6-c03-014",
+        "p2-b6-c03-015"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "the suffering of being unable to love",
+          "status": "cited"
+        },
+        {
+          "quote": "the fire of their own wrath",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference definition, \"the suffering of being unable to love,\" and its extra details are consistent with it. Every claim is supported by cited passages 1 and 3: the definition, the spiritual agony that cannot be taken away, and the proud who burn in the fire of their own wrath by their own choice."
+    },
+    {
+      "id": "q025",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Which young official does Mitya visit to get back his pistols after leaving Fenya in the kitchen?",
+      "note": "Pyotr Ilyitch Perhotin",
+      "gold": [
+        "p3-b8-c05-003"
+      ],
+      "answer": "Pyotr Ilyitch Perhotin, the young official with whom Mitya had pawned his pistols [1]. Mitya goes to him just ten minutes after leaving Fenya in the kitchen [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c05-003",
+        "p3-b8-c03-003",
+        "p3-b8-c05-016",
+        "p3-b8-c05-017",
+        "p3-b8-c05-005"
+      ],
+      "cited_ids": [
+        "p3-b8-c05-003"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Pyotr Ilyitch Perhotin, which matches the reference. Passage 1 explicitly states both that Mitya pawned his pistols with this young official and that he went to him ten minutes after leaving the kitchen."
+    },
+    {
+      "id": "q026",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "When the accused eldest brother is cross-examined about the little pouch of money he wore around his neck, how large does he say it was?",
+      "note": "About the size of a hundred-rouble note folded in half.",
+      "gold": [
+        "p3-b9-c07-009"
+      ],
+      "answer": "He says it was about the size of a hundred-rouble note folded in half: \"If you fold a hundred-rouble note in half, that would be the size.\" [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c07-009",
+        "p4-b12-c04-005",
+        "p3-b9-c07-002",
+        "p4-b12-c04-003",
+        "p4-b12-c04-004"
+      ],
+      "cited_ids": [
+        "p3-b9-c07-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "If you fold a hundred-rouble note in half, that would be the size.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the size as a hundred-rouble note folded in half, which matches the reference. That claim is quoted directly from the cited passage 1."
+    },
+    {
+      "id": "q027",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "After fleeing from the man he had struck down in the garden, where did the eldest Karamazov son learn that the woman he was seeking had gone that evening?",
+      "note": "He learned she had gone to Mokroe, to see some officer who had sent horses for her.",
+      "gold": [
+        "p3-b8-c04-007",
+        "p3-b8-c04-008"
+      ],
+      "answer": "After fleeing the garden and running back to the widow Morozov's house, he learned from the lad Prohor (the chief porter's nephew standing in for Nazar Ivanovitch) that Agrafena Alexandrovna had gone that evening, about two hours earlier, with Timofey to Mokroe. The porter's nephew told him this at the gate of Grushenka's lodging; Mitya then ran to Fenya. Mitya learned it at the gate of the widow Morozov's house, where Prohor told him Grushenka had set off for Mokroe.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c04-007",
+        "p4-b12-c08-010",
+        "p3-b8-c03-013",
+        "p3-b8-c04-008",
+        "p1-b3-c09-002"
+      ],
+      "cited_ids": [
+        "p3-b8-c04-007",
+        "p3-b8-c04-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says Mitya learned she had gone to Mokroe, which is the core of the reference; it omits the officer and the horses but nothing it says contradicts the reference. Its details (the widow Morozov's gate, Prohor standing in for the porter, Timofey, two hours earlier, then running to Fenya) all appear in cited passages 1 and 4."
+    },
+    {
+      "id": "q028",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "When the young official told the wealthy widow that the wild-eyed man claimed she had funded his trip to the mines, what reason did she give for having turned him down?",
+      "note": "She refused to give him money because he could not appreciate it.",
+      "gold": [
+        "p3-b9-c01-005"
+      ],
+      "answer": "She said she refused because Mitya \"could not appreciate it\" [1]. Earlier, when Mitya asked her directly, she gave other reasons: she never lends money, and she would not give it to him because she wanted to save him, since \"all you need is the gold-mines\" [2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c01-005",
+        "p3-b8-c03-012",
+        "p3-b8-c05-008",
+        "p3-b9-c01-007",
+        "p4-b11-c02-004"
+      ],
+      "cited_ids": [
+        "p3-b9-c01-005",
+        "p3-b8-c03-012"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "could not appreciate it",
+          "status": "cited"
+        },
+        {
+          "quote": "all you need is the gold-mines",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference reason, that he could not appreciate it, and the extra context about her earlier reasons does not contradict it. Every claim is supported by cited passages 1 and 2."
+    },
+    {
+      "id": "q029",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "How much money did Mitya leave on the table before departing the forester's hut?",
+      "note": "Fifty kopecks in small change",
+      "gold": [
+        "p3-b8-c02-008"
+      ],
+      "answer": "Mitya left fifty kopecks in small change on the table, payment for his night's lodging, the candle, and the trouble he had given [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c02-008",
+        "p3-b8-c05-008",
+        "p3-b9-c08-002",
+        "p3-b8-c07-016",
+        "p3-b8-c05-016"
+      ],
+      "cited_ids": [
+        "p3-b8-c02-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives fifty kopecks in small change, which matches the reference. Passage 1 states this amount and the reasons for paying it (lodging, candle, trouble), so the answer is grounded."
+    },
+    {
+      "id": "q030",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "During his interrogation, whom does Mitya insist was the only person who knew where Fyodor Pavlovitch hid the money packet, and so must be the murderer?",
+      "note": "Smerdyakov",
+      "gold": [
+        "p3-b9-c06-008"
+      ],
+      "answer": "Mitya insists it was Smerdyakov. He shouts that Smerdyakov was \"the only one who knew where the old man kept it hidden\" and that \"It's Smerdyakov, that's clear, now!\" [1][2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c06-007",
+        "p3-b9-c06-008",
+        "p4-b11-c08-008",
+        "p4-b12-c08-004",
+        "p3-b9-c06-005"
+      ],
+      "cited_ids": [
+        "p3-b9-c06-007",
+        "p3-b9-c06-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "the only one who knew where the old man kept it hidden",
+          "status": "cited"
+        },
+        {
+          "quote": "It's Smerdyakov, that's clear, now!",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Smerdyakov, which matches the reference. The quotes it uses appear in passages 1 and 2, which it cited."
+    },
+    {
+      "id": "q031",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "During his interrogation, what does the accused man say stopped him from killing his father when he saw the old man peering out of the window?",
+      "note": "He doesn't know whether it was someone's tears, his mother's prayers, or a good angel's kiss, but the devil in him was conquered and he ran from the window.",
+      "gold": [
+        "p3-b9-c05-001"
+      ],
+      "answer": "Mitya says he does not know for certain: \"Whether it was some one's tears, or my mother prayed to God, or a good angel kissed me at that instant, I don't know. But the devil was conquered.\" Later he also says \"my guardian angel saved me\" [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c05-001",
+        "p3-b9-c05-005",
+        "p3-b9-c05-006",
+        "p4-b12-c09-007",
+        "p4-b12-c12-002"
+      ],
+      "cited_ids": [
+        "p3-b9-c05-001",
+        "p3-b9-c05-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Whether it was some one's tears, or my mother prayed to God, or a good angel kissed me at that instant, I don't know. But the devil was conquered.",
+          "status": "cited"
+        },
+        {
+          "quote": "my guardian angel saved me",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's substance: he is unsure whether it was tears, his mother's prayer or an angel's kiss, but the devil was conquered. It omits that he then ran from the window, but that is minor. The quote is in passage 1 and the \"guardian angel\" remark is in passage 2, so both claims are supported by cited passages."
+    },
+    {
+      "id": "q032",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "After drinking his first glass of champagne at the inn, how does the eldest Karamazov son's demeanor change from the grim manner with which he arrived?",
+      "note": "He becomes gentle, subdued and childlike, looking happy and shy like a forgiven dog that has been punished.",
+      "gold": [
+        "p3-b8-c07-003"
+      ],
+      "answer": "After drinking his glass of champagne he drank it off at once, and his whole countenance changed: the solemn and tragic expression with which he had entered vanished completely, and a look of something childlike came into his face. He became gentle and subdued, looking shyly and happily at everyone with a continual nervous little laugh, like a dog that has been punished and forgiven [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c07-003",
+        "p3-b7-c03-011",
+        "p3-b8-c08-002",
+        "p3-b8-c05-014",
+        "p3-b8-c07-004"
+      ],
+      "cited_ids": [
+        "p3-b8-c07-003"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: Mitya turns childlike, gentle and subdued, shy and happy like a punished and forgiven dog. Every claim appears directly in the cited passage 1."
+    },
+    {
+      "id": "q033",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Which character in Grushenka's company falls asleep drunk on the sofa and feels bored by the coarse songs at the revel in Mokroye?",
+      "note": "Kalganov",
+      "gold": [
+        "p3-b8-c08-003"
+      ],
+      "answer": "Kalganov falls asleep drunk on the sofa. Passage 1 says he was drunk, \"had dropped asleep for a moment, sitting on the sofa,\" and felt \"bored\" from the girls' songs, which had become \"coarse and more reckless.\" Passage 2 confirms he \"declared, on the spot, that he was bored, sat down on the sofa and immediately fell asleep.\"",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c08-003",
+        "p3-b8-c08-005",
+        "p3-b8-c08-004",
+        "p3-b8-c08-002",
+        "p3-b8-c08-009"
+      ],
+      "cited_ids": [
+        "p3-b8-c08-003",
+        "p3-b8-c08-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "had dropped asleep for a moment, sitting on the sofa,",
+          "status": "cited"
+        },
+        {
+          "quote": "bored",
+          "status": "cited"
+        },
+        {
+          "quote": "coarse and more reckless.",
+          "status": "cited"
+        },
+        {
+          "quote": "declared, on the spot, that he was bored, sat down on the sofa and immediately fell asleep.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Kalganov, which matches the reference. Its claims are stated in passages 1 and 2: he was drunk, dozed on the sofa, was bored by the coarse songs, and said he was bored before falling asleep."
+    },
+    {
+      "id": "q034",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What reason does the narrator give for why Rakitin is so insensitive to the emotions of Alyosha and Grushenka?",
+      "note": "His youth and inexperience, and his intense egoism.",
+      "gold": [
+        "p3-b7-c03-012",
+        "p3-b7-c03-013"
+      ],
+      "answer": "The narrator says Rakitin is obtuse about others' feelings partly because of his youth and inexperience, and partly because of his intense egoism, even though he is very sensitive about his own concerns [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b7-c03-012",
+        "p3-b7-c03-013",
+        "p3-b7-c02-007",
+        "p3-b7-c03-017",
+        "p3-b7-c03-022"
+      ],
+      "cited_ids": [
+        "p3-b7-c03-012",
+        "p3-b7-c03-013"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's reasons: youth and inexperience, plus intense egoism. Passages 1 and 2 state these reasons word for word, along with his sensitivity about his own concerns, so every claim is supported by the cited text."
+    },
+    {
+      "id": "q035",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "How much did the eldest Karamazov brother get for leaving his dueling guns with the young official earlier that evening, before he turned up with a wad of banknotes?",
+      "note": "Ten roubles, at six o’clock.",
+      "gold": [
+        "p3-b8-c05-008"
+      ],
+      "answer": "Mitya pawned his dueling pistols to the young official Pyotr Ilyitch Perhotin for ten roubles. The official gave him ten roubles, and Pyotr Ilyitch later says that \"at six o'clock you pledged them for ten roubles\" [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c03-003",
+        "p3-b8-c05-008",
+        "p3-b8-c05-003",
+        "p3-b8-c05-005",
+        "p3-b8-c06-008"
+      ],
+      "cited_ids": [
+        "p3-b8-c03-003",
+        "p3-b8-c05-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "at six o'clock you pledged them for ten roubles",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives ten roubles and mentions six o'clock, which matches the reference. Passage 1 states the pawn for ten roubles, and passage 2 contains Perhotin's quote about six o'clock, though the name Pyotr Ilyitch Perhotin is taken from passage 2's dialogue. All claims are supported by the cited passages."
+    },
+    {
+      "id": "q036",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Why does Smerdyakov say he told Ivan to go to Tchermashnya rather than Moscow?",
+      "note": "He feared Ivan would go to Moscow, and Tchermashnya was nearer.",
+      "gold": [
+        "p4-b11-c06-005"
+      ],
+      "answer": "Smerdyakov says he urged Tchermashnya because it was nearer than Moscow, so Ivan could be close enough to protect their father if trouble came. He claims he wanted Ivan nearby, and that Dmitri would not dare act while Ivan was not far off [1][2][3]. He also says that his words to Ivan were a reproach for deserting their father, not praise [3]. The passages present these as his explanations, and they do not independently confirm them.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c06-006",
+        "p4-b11-c06-005",
+        "p4-b11-c06-007",
+        "p2-b5-c06-013",
+        "p4-b11-c07-005"
+      ],
+      "cited_ids": [
+        "p4-b11-c06-006",
+        "p4-b11-c06-005",
+        "p4-b11-c06-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's core reason, that Tchermashnya was nearer than Moscow, and adds Smerdyakov's elaboration that he wanted Ivan close by so Dmitri would not dare act. The answer is grounded because passages 1–3 state each claim, including the reproach for deserting the father, although \"their father\" is loose wording for Ivan's father."
+    },
+    {
+      "id": "q037",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Which work by Voltaire has Kolya read, according to his conversation with Alyosha?",
+      "note": "Candide, in an old Russian translation",
+      "gold": [
+        "p4-b10-c06-002"
+      ],
+      "answer": "Kolya says he has read Candide, in an absurd, grotesque, old Russian translation [1]. Asked whether he has read Voltaire, he answers \"No, not to say read,\" and then mentions Candide [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b10-c06-002",
+        "p4-b10-c06-001",
+        "p4-b10-c06-004",
+        "p4-b10-c05-018",
+        "p4-b10-c06-003"
+      ],
+      "cited_ids": [
+        "p4-b10-c06-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "No, not to say read,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Candide, read in an old Russian translation, which matches the reference answer. Passage 1 states this directly, including the \"No, not to say read\" reply."
+    },
+    {
+      "id": "q038",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What name does Mitya give to his father Fyodor Pavlovitch when the President asks which Æsop he means?",
+      "note": "Pierrot",
+      "gold": [
+        "p4-b12-c02-006"
+      ],
+      "answer": "Mitya says \"Pierrot\" and then clarifies that he means \"my father, Fyodor Pavlovitch.\" [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c02-006",
+        "p4-b11-c04-011",
+        "p3-b8-c02-007",
+        "p3-b8-c02-002",
+        "p1-b1-c02-004"
+      ],
+      "cited_ids": [
+        "p4-b12-c02-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Pierrot",
+          "status": "cited"
+        },
+        {
+          "quote": "my father, Fyodor Pavlovitch.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives \"Pierrot,\" which matches the reference answer. Passage 1 states this directly: \"Oh, Pierrot ... my father, Fyodor Pavlovitch.\""
+    },
+    {
+      "id": "q040",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "At the murder trial, how was the panel of twelve decision-makers divided by social background?",
+      "note": "Four minor officials, two merchants, and six peasants and townsmen artisans.",
+      "gold": [
+        "p4-b12-c01-005"
+      ],
+      "answer": "The twelve jurymen were four petty officials of the town, two merchants, and six peasants and artisans of the town. [1] The passage adds that the four officials were men of low rank, and the artisans of Skotoprigonyevsk are almost peasants. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c01-005",
+        "p4-b12-c14-005",
+        "p4-b12-c01-006",
+        "p4-b12-c01-002",
+        "p4-b12-c14-006"
+      ],
+      "cited_ids": [
+        "p4-b12-c01-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the same split as the reference: four petty officials, two merchants, and six peasants and artisans. Passage 1, which it cited, states this breakdown and also supports the extra details about the officials' low rank and the artisans being almost peasants."
+    },
+    {
+      "id": "q042",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "During the trial of the eldest Karamazov son, what did the women in the courtroom secretly want in regard to the evidence against him, even while hoping he'd go free?",
+      "note": "They were convinced of his guilt and would have been mortified if it were not firmly established, since that would lessen the effect of his acquittal.",
+      "gold": [
+        "p4-b12-c02-001"
+      ],
+      "answer": "The passages say the ladies were convinced of his guilt even while hoping for his acquittal: they believed \"He is guilty, but he will be acquitted\" and, the narrator suggests, \"would have been mortified if his guilt had not been so firmly established,\" since that would have lessened the effect of the closing scene of acquittal. So they wanted the guilt to be firmly established, not disproved. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c02-001",
+        "p4-b12-c01-002",
+        "p4-b12-c14-007",
+        "p4-b12-c14-004",
+        "p4-b12-c04-008"
+      ],
+      "cited_ids": [
+        "p4-b12-c02-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "He is guilty, but he will be acquitted",
+          "status": "cited"
+        },
+        {
+          "quote": "would have been mortified if his guilt had not been so firmly established,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's substance: the ladies wanted his guilt firmly established, since otherwise the effect of his acquittal would be lessened. Every claim is stated in passage 1, which the answer cites."
+    },
+    {
+      "id": "q043",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "How long did Alyosha stay beside Ivan after putting him to bed before lying down himself?",
+      "note": "Two hours",
+      "gold": [
+        "p4-b11-c10-006"
+      ],
+      "answer": "Alyosha sat watching over Ivan for another two hours after putting him to bed, and only then took a pillow and lay down on the sofa. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c10-006",
+        "p1-b3-c09-004",
+        "p2-b4-c02-006",
+        "p2-b4-c04-007",
+        "p1-b3-c09-003"
+      ],
+      "cited_ids": [
+        "p4-b11-c10-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives two hours, which matches the reference. Passage 1 states that Alyosha sat watching over Ivan for another two hours and then lay down on the sofa."
+    },
+    {
+      "id": "q044",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What does Mitya say Ivan proposes to him, even though Ivan himself believes Mitya is guilty?",
+      "note": "That Mitya escape",
+      "gold": [
+        "p4-b11-c04-016"
+      ],
+      "answer": "Mitya says Ivan suggests his escaping, and that Ivan has arranged it: \"Ivan suggests my escaping\" [1], and Ivan proposes a plan of escape, with the money for it and for America [2][3]. Mitya adds that Ivan believes he did it, and he sees that belief in Ivan's eyes [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c04-016",
+        "p4-b11-c04-015",
+        "p4-b11-c04-014",
+        "p4-b11-c07-010",
+        "p4-b11-c04-011"
+      ],
+      "cited_ids": [
+        "p4-b11-c04-016",
+        "p4-b11-c04-015",
+        "p4-b11-c04-014"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Ivan suggests my escaping",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says Ivan suggests that Mitya escape, which matches the reference. Its claims are supported by the cited passages: the escape suggestion and Mitya seeing Ivan's belief in his eyes are in passage 1, the money for escape and America in passage 2, and the escape idea in passage 3. The phrase \"has arranged it\" slightly overstates Ivan's \"he'd arrange it,\" but that is close enough to the text."
+    },
+    {
+      "id": "q045",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What song does the intoxicated man Ivan meets on the way to Smerdyakov's keep starting over and never finishing?",
+      "note": "A song about Vanka going to Petersburg: \"Ach, Vanka's gone to Petersburg; I won't wait till he comes back.\"",
+      "gold": [
+        "p4-b11-c08-001"
+      ],
+      "answer": "The drunken peasant Ivan meets sings \"Ach, Vanka's gone to Petersburg; I won't wait till he comes back.\" He breaks off every time at the second line and begins swearing, then starts the same song again [1]. Later, that same couplet echoes in Ivan's head during his talk with Smerdyakov [5].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c08-001",
+        "p2-b5-c02-002",
+        "p2-b5-c02-005",
+        "p4-b11-c05-007",
+        "p4-b11-c08-004"
+      ],
+      "cited_ids": [
+        "p4-b11-c08-001",
+        "p4-b11-c08-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Ach, Vanka's gone to Petersburg; I won't wait till he comes back.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names the same song as the reference, \"Ach, Vanka's gone to Petersburg; I won't wait till he comes back.\" Passage 1 supports the song and the breaking off at the second line, and passage 5 supports the couplet later echoing in Ivan's head."
+    },
+    {
+      "id": "q047",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What belongings of Ilusha does Snegiryov kiss after rushing into the room with the flowers?",
+      "note": "Ilusha's old boots",
+      "gold": [
+        "ep-c03-007"
+      ],
+      "answer": "Snegiryov kisses Ilusha's boots. Seeing the little boots, which the landlady had put side by side in the corner by the little bed, he rushes to them, falls on his knees, snatches up one boot and presses his lips to it, kissing it greedily [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c03-007",
+        "ep-c03-002",
+        "ep-c03-005",
+        "ep-c03-003",
+        "ep-c03-006"
+      ],
+      "cited_ids": [
+        "ep-c03-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: Snegiryov kisses Ilusha's boots. Every detail it gives, including the landlady placing the boots by the bed and him snatching up one boot and kissing it, is stated in the cited passage 1."
+    },
+    {
+      "id": "q048",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "How long does Mitya plan for himself and Grushenka to work the land and study the language in America before returning to Russia?",
+      "note": "Three years",
+      "gold": [
+        "ep-c02-005"
+      ],
+      "answer": "Mitya plans that he and Grusha will spend three years working the land and studying English in America (\"Work and grammar—that's how we'll spend three years\") before they will speak English like any Englishman and then return to Russia as American citizens [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c02-005",
+        "ep-c02-006",
+        "p3-b8-c08-012",
+        "p4-b11-c04-014",
+        "p3-b8-c01-004"
+      ],
+      "cited_ids": [
+        "ep-c02-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Work and grammar—that's how we'll spend three years",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives three years, which matches the reference. Every detail, including the work, the grammar, the English and the return as American citizens, is stated in the cited passage 1."
+    },
+    {
+      "id": "q050",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "According to the youngest Karamazov brother's farewell speech to the schoolboys, what kind of memory is perhaps the best education and could save a person later in life?",
+      "note": "A good, sacred memory preserved from childhood, especially of home.",
+      "gold": [
+        "ep-c03-009",
+        "ep-c03-010"
+      ],
+      "answer": "According to Alyosha's speech at Ilusha's stone, a good, sacred memory preserved from childhood is perhaps the best education, and even one good memory left in the heart \"may sometime be the means of saving us\" [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c03-009",
+        "ep-c03-010",
+        "ep-c03-011",
+        "p2-b4-c01-011",
+        "p4-b10-c07-005"
+      ],
+      "cited_ids": [
+        "ep-c03-009",
+        "ep-c03-010"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "may sometime be the means of saving us",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names a good, sacred memory preserved from childhood as perhaps the best education, which is the core of the reference answer; it leaves out the detail \"of home\" but keeps the substance. Passages 1 and 2 both state this, and passage 1 also places the speech at Ilusha's stone."
+    },
+    {
+      "id": "q053",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "What does Mitya say he cannot endure for Grushenka's sake, though he would bear anything else, when he talks with Alyosha about being sent away?",
+      "note": "Blows (being beaten)",
+      "gold": [
+        "ep-c02-003",
+        "ep-c02-004"
+      ],
+      "answer": "Mitya says that for Grusha he would bear anything except blows: \"For Grusha I would bear anything ... anything except blows.\" He adds that a guard speaking rudely to him is more than he has the strength to bear. [1][2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c02-003",
+        "ep-c02-004",
+        "ep-c02-005",
+        "p4-b11-c04-013",
+        "p4-b11-c04-014"
+      ],
+      "cited_ids": [
+        "ep-c02-003",
+        "ep-c02-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "For Grusha I would bear anything ... anything except blows.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names blows, matching the reference. Its added detail about a guard speaking rudely is also stated in the cited passages 1 and 2."
+    },
+    {
+      "id": "q054",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "generated",
+      "question": "According to Dmitri's former fiancée, who was really the first to convince the middle brother that Dmitri was a murderer, despite her angry claim to the contrary?",
+      "note": "She herself persuaded him; he never persuaded her.",
+      "gold": [
+        "ep-c01-003"
+      ],
+      "answer": "Katerina Ivanovna (Katya) was the one who convinced Ivan. Although she angrily cried out that Ivan had persuaded her of Mitya's guilt, she later admits, \"it was I who persuaded him\" [1]. Ivan recalls that he \"had never once tried to persuade her\" and that \"It was _she_, she, who had produced that 'document' and proved his brother's guilt\" [3]. In her own account, she showed Ivan the letter and \"He was entirely convinced\" [4].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c01-003",
+        "p4-b11-c07-009",
+        "p4-b11-c07-010",
+        "p4-b12-c05-009",
+        "p3-b9-c01-001"
+      ],
+      "cited_ids": [
+        "ep-c01-003",
+        "p4-b11-c07-010",
+        "p4-b12-c05-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "it was I who persuaded him",
+          "status": "cited"
+        },
+        {
+          "quote": "had never once tried to persuade her",
+          "status": "cited"
+        },
+        {
+          "quote": "It was _she_, she, who had produced that 'document' and proved his brother's guilt",
+          "status": "cited"
+        },
+        {
+          "quote": "He was entirely convinced",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says Katya herself persuaded Ivan and that he never persuaded her, which matches the reference. Each of its claims is supported by the quoted text of passages 1, 3 and 4, all of which it cited."
+    },
+    {
+      "id": "q055",
+      "set": "answerable",
+      "group": "keyword",
+      "source": "generated",
+      "question": "Which doctor arranged for Mitya to stay in a private room in the hospital instead of with the other prisoners?",
+      "note": "Doctor Varvinsky",
+      "gold": [
+        "ep-c02-001"
+      ],
+      "answer": "Doctor Varvinsky arranged it. Passage 1 says that at the request of several persons, \"Doctor Varvinsky had put Mitya not with other prisoners, but in a separate little room.\"",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c02-001",
+        "p3-b8-c07-001",
+        "p4-b11-c06-002",
+        "p4-b11-c04-001",
+        "p3-b9-c05-014"
+      ],
+      "cited_ids": [
+        "ep-c02-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Doctor Varvinsky had put Mitya not with other prisoners, but in a separate little room.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer names Doctor Varvinsky, which matches the reference. Its quotation comes directly from passage 1, the passage it cited."
+    },
+    {
+      "id": "h01",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Who actually killed Fyodor Pavlovitch?",
+      "note": "Smerdyakov; he confesses to Ivan in their third interview and says Ivan was the real murderer and he only the instrument.",
+      "gold": [
+        "p4-b11-c08-004",
+        "p4-b11-c08-006",
+        "p4-b11-c08-008",
+        "p4-b11-c08-009",
+        "p4-b12-c05-003"
+      ],
+      "answer": "The passages give conflicting accounts and do not settle it. Alyosha insists that Ivan did not do it and that 'it wasn't you' [3], while Ivan says Smerdyakov could have been the murderer and that he himself, 'though I did kill him,' is the one who carried out the murder after Ivan's suggestion [2]. The prosecutor argues that Dmitri committed the murder, according to his written plan [5], and that Smerdyakov could not have done it alone, though the defence case rests on Smerdyakov's guilt [4]. A speaker in another passage claims Grigory did it [1]. The passages do not establish the true killer as a matter of fact.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c02-010",
+        "p4-b11-c08-008",
+        "p4-b11-c05-005",
+        "p4-b12-c08-004",
+        "p4-b12-c08-009"
+      ],
+      "cited_ids": [
+        "p4-b11-c02-010",
+        "p4-b11-c08-008",
+        "p4-b11-c05-005",
+        "p4-b12-c08-004",
+        "p4-b12-c08-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "incorrect",
+      "grounded": false,
+      "judge_reason": "The reference answer is Smerdyakov, who confesses to Ivan. The system instead says the killer is undetermined and treats Smerdyakov's confession as one view among the speculations, so it fails to give the answer. It also misattributes Smerdyakov's 'though I did kill him' in passage 2 to Ivan. The passages do not support that attribution, so the answer is not grounded."
+    },
+    {
+      "id": "h02",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What verdict did the jury return on Mitya?",
+      "note": "Guilty on all counts, with no recommendation to mercy.",
+      "gold": [
+        "p4-b12-c14-007"
+      ],
+      "answer": "The jury found Mitya guilty. The foreman answered \"Yes, guilty!\" to the President's first question, whether the prisoner committed the murder for the sake of robbery and with premeditation, and the same answer \"was repeated to every question\" without any recommendation to mercy [1][2]. The passages do not state the sentence, which was deferred until the next day [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c14-007",
+        "p4-b12-c14-006",
+        "p4-b12-c14-008",
+        "p4-b12-c04-008",
+        "p3-b9-c08-008"
+      ],
+      "cited_ids": [
+        "p4-b12-c14-007",
+        "p4-b12-c14-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Yes, guilty!",
+          "status": "cited"
+        },
+        {
+          "quote": "was repeated to every question",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference verdict: guilty on every question with no recommendation to mercy. Passages 1 and 2 support each claim, including that sentencing was deferred to the next day."
+    },
+    {
+      "id": "h03",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Who was Smerdyakov's mother?",
+      "note": "Lizaveta Smerdyastchaya, the town's holy fool, known as Stinking Lizaveta.",
+      "gold": [
+        "p1-b3-c01-007",
+        "p4-b12-c12-005"
+      ],
+      "answer": "Smerdyakov's mother was Lizaveta, whom Ivan's informant calls 'stinking Lizaveta' [2]. Passage 1 says he was named Smerdyakov after his mother's nickname, but it does not name her [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c02-005",
+        "p4-b12-c12-005",
+        "p4-b11-c07-001",
+        "p4-b11-c07-004",
+        "p2-b5-c06-005"
+      ],
+      "cited_ids": [
+        "p1-b3-c02-005",
+        "p4-b12-c12-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer correctly names his mother as Lizaveta, known as 'stinking Lizaveta'. But it wrongly says 'Ivan's informant' uses that name, when in passage 2 it is the defense counsel speaking at the trial. That misattribution is a secondary error that passages 1 and 2 do not support."
+    },
+    {
+      "id": "h04",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What did Ilusha do to the dog Zhutchka?",
+      "note": "He threw it a piece of bread with a pin inside, egged on by Smerdyakov.",
+      "gold": [
+        "p4-b10-c04-004"
+      ],
+      "answer": "Ilusha did not kill Zhutchka directly; his schoolfellows, at Smerdyakov's suggestion, fed the dog a piece of bread with a pin stuck in it, and Ilusha was the one who had prepared and thrown it. Kolya says Ilusha \"prepared a piece of bread like that and threw it to Zhutchka\" in Kolya's account of the Smerdyakov trick, and Ilusha confessed that the dog \"ran away squealing\" after swallowing it. Ilusha later repeats, \"It's because I killed Zhutchka, father, that I am ill now.\" [4][1][3]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b10-c04-005",
+        "p4-b10-c01-007",
+        "p4-b10-c04-007",
+        "p4-b10-c04-004",
+        "p4-b10-c05-007"
+      ],
+      "cited_ids": [
+        "p4-b10-c04-005",
+        "p4-b10-c04-007",
+        "p4-b10-c04-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "prepared a piece of bread like that and threw it to Zhutchka",
+          "status": "cited"
+        },
+        {
+          "quote": "ran away squealing",
+          "status": "cited"
+        },
+        {
+          "quote": "It's because I killed Zhutchka, father, that I am ill now.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer does say Ilusha threw bread with a pin in it at Smerdyakov's suggestion, but it wrongly says his schoolfellows fed the dog and opens with the confusing claim that he \"did not kill Zhutchka directly.\" The cited passages say \"they\" (Ilusha and Smerdyakov) prepared the bread and mention no schoolfellows, so that claim and the misquote attributing the preparing to Ilusha alone are ungrounded."
+    },
+    {
+      "id": "h05",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did Father Zossima bow down at Mitya's feet?",
+      "note": "He foresaw the great suffering in store for him.",
+      "gold": [
+        "p2-b6-c01-003"
+      ],
+      "answer": "The passages do not say why Father Zossima bowed down at Dmitri's feet. They show only that he did so, that Alyosha was astounded, and that Fyodor Pavlovitch asked whether it was 'symbolic' while Miüsov refused to answer [1]. Alyosha wanted to ask the meaning but did not, and the narration says the elder would have explained it unasked if he had thought fit, but 'evidently it was not his will' [2].",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b2-c06-010",
+        "p1-b2-c07-001",
+        "p1-b2-c02-001",
+        "p1-b2-c06-002",
+        "p1-b2-c02-006"
+      ],
+      "cited_ids": [
+        "p1-b2-c06-010",
+        "p1-b2-c07-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "no_answer",
+      "grounded": true,
+      "judge_reason": "The system says the passages do not explain why Zossima bowed and gives no reason, so it does not supply the reference answer that he foresaw Dmitri's great suffering. Its descriptive claims (Alyosha's astonishment, Fyodor's question, Miüsov's retort, Alyosha not daring to ask) are all supported by cited passages 1 and 2."
+    },
+    {
+      "id": "h06",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did the elder's death cause a scandal in the monastery?",
+      "note": "His body began to decay unexpectedly quickly, which many took as a sign against his holiness.",
+      "gold": [
+        "p3-b7-c01-004"
+      ],
+      "answer": "The scandal arose because a smell of decomposition came from the elder's coffin within a day of his death, which the monks and visitors took as a sign against his sanctity, contrary to the tradition that saints' bodies did not decay. Some monks were glad of it and openly said \"It shows God's judgment is not as man's,\" while others who had revered him were mortified. The passages also say the scandal stemmed from hostility to the institution of elders and jealousy of his saintliness, with many people hating him for being thought so saintly [3][1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b7-c01-006",
+        "p3-b7-c01-004",
+        "p3-b7-c01-005",
+        "p2-b6-c03-016",
+        "p3-b7-c01-001"
+      ],
+      "cited_ids": [
+        "p3-b7-c01-006",
+        "p3-b7-c01-004",
+        "p3-b7-c01-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "It shows God's judgment is not as man's,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's point: the body decayed quickly, which was taken as evidence against his holiness. Its extra details, such as the tradition of incorrupt saints, the hostility to elders, jealousy, and the remark about God's judgment, are all stated in the cited passages 1–3."
+    },
+    {
+      "id": "h07",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Where did Mitya get the money for his second spree at Mokroe?",
+      "note": "It was half of Katerina Ivanovna's three thousand, which he had kept sewn up in a little bag around his neck.",
+      "gold": [
+        "p3-b9-c07-001",
+        "p3-b9-c07-002",
+        "p3-b9-c07-004",
+        "p3-b9-c07-005"
+      ],
+      "answer": "The passages do not establish the source. On the night of the spree Mitya told Perhotin that Madame Hohlakov had given him three thousand, but Perhotin doubted it [3]. Later, when questioned, Mitya said he had gone to Madame Hohlakov to borrow three thousand, which she would not give him, and refused to say where the money came from [5]. The passages also describe the earlier Mokroe spree, not its source [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c05-011",
+        "p3-b8-c05-005",
+        "p3-b8-c05-008",
+        "p3-b8-c06-008",
+        "p3-b9-c05-010"
+      ],
+      "cited_ids": [
+        "p3-b8-c05-011",
+        "p3-b8-c05-008",
+        "p3-b9-c05-010"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "no_answer",
+      "grounded": true,
+      "judge_reason": "The system says the passages do not establish the source and never gives the reference answer (half of Katerina Ivanovna's three thousand, sewn in a bag around his neck). Its claims about the Hohlakov story, Perhotin's doubt, Mitya's refusal to answer and the earlier spree all appear in the cited passages 1, 3 and 5."
+    },
+    {
+      "id": "h08",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did Katerina Ivanovna bow to the ground before Mitya?",
+      "note": "He gave her 5000 roubles to save her father's honor and let her go without asking anything in return.",
+      "gold": [
+        "p1-b3-c04-008"
+      ],
+      "answer": "Passage 3 gives Mitya's account: after he handed her five thousand roubles, she \"gently\" bowed down to his feet with her forehead to the floor and ran away, but he does not state her reason. Passage 5 says that she believed Mitya \"was laughing at her and despising her\" from that bow onward, and that she had loved him \"from pride, from wounded pride.\" Passage 4 shows Mitya fearing she would tell how she \"bowed to the ground\" after the four thousand, but the passages do not state her own motive for bowing in the moment.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c04-007",
+        "p4-b11-c07-008",
+        "p1-b3-c04-008",
+        "p4-b11-c04-011",
+        "p4-b12-c05-010"
+      ],
+      "cited_ids": [
+        "p1-b3-c04-008",
+        "p4-b12-c05-010",
+        "p4-b11-c04-011"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "gently",
+          "status": "cited"
+        },
+        {
+          "quote": "was laughing at her and despising her",
+          "status": "cited"
+        },
+        {
+          "quote": "from pride, from wounded pride.",
+          "status": "cited"
+        },
+        {
+          "quote": "bowed to the ground",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": true,
+      "judge_reason": "The answer correctly says she bowed after Mitya handed her five thousand roubles with a respectful bow, but it claims her motive is not stated and leaves out the core reason: saving her father and being let go without anything asked in return. Every claim it makes is supported by passages 3, 5 and 4, which it cited."
+    },
+    {
+      "id": "h09",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What happened to Smerdyakov after his last conversation with Ivan?",
+      "note": "He hanged himself.",
+      "gold": [
+        "p4-b11-c10-001",
+        "p4-b11-c10-005"
+      ],
+      "answer": "Smerdyakov hanged himself. Marya Kondratyevna found him hanging on a nail in the wall and ran to Alyosha [1]. A note on the table read, \"I destroy my life of my own will and desire, so as to throw no blame on any one\" [1]. The passages do not state exactly how long after Ivan's last visit this happened [1][5].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c10-001",
+        "p4-b11-c06-008",
+        "p4-b11-c08-002",
+        "p4-b11-c08-015",
+        "p4-b11-c08-017"
+      ],
+      "cited_ids": [
+        "p4-b11-c10-001",
+        "p4-b11-c08-017"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "I destroy my life of my own will and desire, so as to throw no blame on any one",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says Smerdyakov hanged himself, which matches the reference. Its details — Marya finding him on a nail, running to Alyosha, and the note — are all stated in cited passage 1."
+    },
+    {
+      "id": "h10",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "How did Lise hurt herself after sending Alyosha away with a note for Ivan?",
+      "note": "Right after he left she put her finger in the crack of the door and slammed it as hard as she could.",
+      "gold": [
+        "p4-b11-c03-007"
+      ],
+      "answer": "After Alyosha left with the note, Lise unbolted the door, opened it a little, put her finger in the crack and slammed the door on it with all her might, pinching her finger. [1] She then sat looking at her blackened finger and the blood oozing from under the nail. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c03-007",
+        "p2-b4-c04-004",
+        "p2-b4-c05-012",
+        "p4-b11-c02-011",
+        "p4-b11-c02-012"
+      ],
+      "cited_ids": [
+        "p4-b11-c03-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: as soon as Alyosha left, Lise put her finger in the crack of the door and slammed it with all her might. Every detail, including the blackened finger and the blood under the nail, is stated in the cited passage 1."
+    },
+    {
+      "id": "h11",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What was wrong with the only child born to Grigory and Marfa?",
+      "note": "The baby was born with six fingers; it died about two weeks later.",
+      "gold": [
+        "p1-b3-c01-005"
+      ],
+      "answer": "The baby had six fingers, and Grigory called it a \"dragon\" and a \"confusion of nature,\" wanting it not christened at all. [1] The child was then christened and died of thrush within a fortnight. [2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c01-005",
+        "p1-b3-c01-006",
+        "p1-b3-c01-007",
+        "p1-b3-c06-003",
+        "p1-b3-c06-002"
+      ],
+      "cited_ids": [
+        "p1-b3-c01-005",
+        "p1-b3-c01-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "dragon",
+          "status": "cited"
+        },
+        {
+          "quote": "confusion of nature,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says the baby had six fingers and died within a fortnight, which matches the reference. Every claim, including the 'dragon' remark and death from thrush, is stated in the cited passages 1 and 2."
+    },
+    {
+      "id": "h12",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did Rakitin take Alyosha to see Grushenka on the evening after the elder's death?",
+      "note": "Grushenka had promised Rakitin twenty-five roubles if he brought Alyosha to her.",
+      "gold": [
+        "p3-b7-c03-013",
+        "p3-b7-c03-014",
+        "p4-b12-c02-008"
+      ],
+      "answer": "The passages say Rakitin was not taking Alyosha to Grushenka simply to please her. He was a practical man who wanted gain for himself, and his aims were twofold: a revengeful wish to see \"the downfall of the righteous\" and Alyosha's fall \"from the saints to the sinners\"; he also had \"a certain material gain\" in view, which the passage says would be explained later. [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b7-c02-007",
+        "p3-b7-c03-005",
+        "p3-b7-c03-007",
+        "p3-b7-c03-011",
+        "p3-b7-c03-004"
+      ],
+      "cited_ids": [
+        "p3-b7-c02-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "the downfall of the righteous",
+          "status": "cited"
+        },
+        {
+          "quote": "from the saints to the sinners",
+          "status": "cited"
+        },
+        {
+          "quote": "a certain material gain",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": true,
+      "judge_reason": "The answer gives Rakitin's spiteful wish to see Alyosha fall and his unspecified material gain. It does not say what that gain was: the twenty-five roubles Grushenka promised him, which is the core of the reference. Everything it does claim is stated in passage 1, so it is grounded."
+    },
+    {
+      "id": "h13",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Was Smerdyakov's epileptic fit on the day of the murder real?",
+      "note": "No. He shammed it: he went quietly to the bottom of the cellar steps, lay down and screamed.",
+      "gold": [
+        "p4-b11-c08-007"
+      ],
+      "answer": "The passages do not settle this. Smerdyakov says the fit was a sham, which he 'shammed it all' [1], while the doctors Herzenstube and Varvinsky asserted that the attack was 'unmistakably genuine' [3]. Doctor Herzenstube's speech in the passages argues the fit may have been real and natural, but it is presented as a speaker's argument rather than a finding [4][5].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c08-007",
+        "p4-b11-c06-004",
+        "p4-b11-c06-002",
+        "p4-b12-c08-003",
+        "p4-b12-c12-006"
+      ],
+      "cited_ids": [
+        "p4-b11-c08-007",
+        "p4-b11-c06-002",
+        "p4-b12-c08-003",
+        "p4-b12-c12-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer reports Smerdyakov's confession that he shammed the fit, but it does not commit to the reference's clear 'no' and calls the question unsettled. It also attributes the courtroom arguments in passages 4 and 5 to Doctor Herzenstube, which no passage supports: passage 5 refers to the prosecutor as a separate speaker, so it is not Herzenstube's speech."
+    },
+    {
+      "id": "h14",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Where did Smerdyakov hide the three thousand roubles right after the murder?",
+      "note": "In the hollow of an old apple-tree in the garden, wrapped in a rag.",
+      "gold": [
+        "p4-b11-c08-011",
+        "p4-b11-c08-012"
+      ],
+      "answer": "According to Smerdyakov's own account, he wrapped all the notes in a rag and stuffed them deep into a hollow in the apple-tree in the garden, where they stayed for over a fortnight [3]. He had marked the hollow beforehand and had a rag and a piece of paper ready in it [3].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c08-006",
+        "p4-b11-c08-005",
+        "p4-b11-c08-012",
+        "p3-b9-c06-007",
+        "p4-b11-c06-006"
+      ],
+      "cited_ids": [
+        "p4-b11-c08-012"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says the notes were wrapped in a rag and stuffed into the hollow of the apple-tree in the garden, which matches the reference. Every detail, including the fortnight and the rag and paper prepared in advance, is stated in passage 3."
+    },
+    {
+      "id": "h16",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "manual",
+      "question": "In the fable Grushenka tells Alyosha, what single good deed had the wicked old woman done?",
+      "note": "She once pulled up an onion in her garden and gave it to a beggar woman.",
+      "gold": [
+        "p3-b7-c03-013"
+      ],
+      "answer": "The wicked woman had given away a single onion: according to Grushenka's story, she \"once pulled up an onion in her garden\" and gave it to a beggar woman [1]. Grushenka says it was the only good deed the woman ever did, and she applies the story to herself, saying she has \"done nothing but give away one onion all my life\" [1].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b7-c03-013",
+        "p3-b7-c03-012",
+        "p3-b7-c03-020",
+        "p3-b7-c03-011",
+        "p3-b8-c08-010"
+      ],
+      "cited_ids": [
+        "p3-b7-c03-013"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "once pulled up an onion in her garden",
+          "status": "cited"
+        },
+        {
+          "quote": "done nothing but give away one onion all my life",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: the woman pulled up an onion in her garden and gave it to a beggar woman. Passage 1, which it cites, states this. Grushenka's applying the story to herself is also quoted from passage 1."
+    },
+    {
+      "id": "h17",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did Mitya nearly die while waiting overnight for Lyagavy to sober up?",
+      "note": "The forester's room was full of charcoal fumes from the stove and he almost suffocated.",
+      "gold": [
+        "p3-b8-c02-006"
+      ],
+      "answer": "Mitya nearly died of suffocation because the hut was full of charcoal fumes from the stove while he slept on the bench. He woke with a splitting headache to find the room filled with them, and the forester and he opened the doors, a window and the chimney [1]. The passages do not say the stove was faulty or why it was lit.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c02-006",
+        "p3-b8-c02-008",
+        "p3-b8-c02-004",
+        "p3-b8-c02-005",
+        "p3-b8-c02-007"
+      ],
+      "cited_ids": [
+        "p3-b8-c02-006"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's cause: charcoal fumes from the stove nearly suffocated him. Every detail, including the headache, opening the doors, window and chimney, and the risk of suffocation, is stated in the cited passage 1."
+    },
+    {
+      "id": "h18",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What did Madame Hohlakov propose to Mitya instead of lending him three thousand roubles?",
+      "note": "That he should go to the gold-mines.",
+      "gold": [
+        "p3-b8-c03-008"
+      ],
+      "answer": "Instead of the money, Madame Hohlakov urged Mitya to go to the gold-mines, saying he would find gold and make millions [1][2]. She later insisted she had only meant the gold-mines and never promised money, saying she would not lend it even if she had it [3]. She also hung a small silver ikon around his neck to dedicate him to a new career [4].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c03-008",
+        "p3-b8-c03-009",
+        "p3-b8-c03-012",
+        "p3-b8-c03-010",
+        "p3-b9-c01-007"
+      ],
+      "cited_ids": [
+        "p3-b8-c03-008",
+        "p3-b8-c03-009",
+        "p3-b8-c03-012",
+        "p3-b8-c03-010"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says she proposed that he go to the gold-mines, which matches the reference, and the added details about the ikon and her refusal to lend are accurate. Every claim is supported by the cited passages 1–4. The phrase \"never promised money\" is a slight paraphrase of her saying he misunderstood her, and passage 3 supports it."
+    },
+    {
+      "id": "h19",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "How did Mitya raise ten roubles on the day of the murder before going to Madame Hohlakov?",
+      "note": "He pawned his dueling pistols to the young official Perhotin for ten roubles.",
+      "gold": [
+        "p3-b8-c03-003"
+      ],
+      "answer": "Mitya first sold an old silver watch to a Jewish watchmaker for six roubles [1]. He then borrowed three roubles from the people of his lodging [1], which gave him nine roubles in total. He then went to a young official he had met at the \"Metropolis\" tavern and pawned his prized dueling pistols for ten roubles [2]. The passages do not say that he went to Madame Hohlakov after pawning them, and the order in which he visited her is not stated in these passages, though Mitya later says he went to her to borrow three thousand, which she refused [3][4].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c02-001",
+        "p3-b8-c03-003",
+        "p3-b9-c05-010",
+        "p3-b9-c04-002",
+        "p3-b8-c05-008"
+      ],
+      "cited_ids": [
+        "p3-b8-c02-001",
+        "p3-b8-c03-003",
+        "p3-b9-c05-010",
+        "p3-b9-c04-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Metropolis",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer gives the key fact that Mitya pawned his dueling pistols to a young official for ten roubles. That part is correct and supported by passage 2. However, it folds in the watch sale and the loan as if they were steps toward the ten roubles, although passage 1 places them on the previous day. It also wrongly says the order of the Hohlakov visit is not stated, when cited passage 3 explicitly says he pledged the pistols \"and then went to Madame Hohlakov.\""
+    },
+    {
+      "id": "h21",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "manual",
+      "question": "How did Fyodor Pavlovitch's first wife leave him?",
+      "note": "She ran away with a destitute divinity student, leaving three-year-old Mitya behind.",
+      "gold": [
+        "p1-b1-c01-003"
+      ],
+      "answer": "She ran away from him with a destitute divinity student, leaving their son Mitya, aged three, in his hands [1]. She had eloped and gone to Petersburg, where she died [1][2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c01-003",
+        "p1-b1-c01-004",
+        "p1-b1-c01-002",
+        "p1-b3-c02-003",
+        "p1-b1-c04-007"
+      ],
+      "cited_ids": [
+        "p1-b1-c01-003",
+        "p1-b1-c01-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: she ran away with a destitute divinity student and left three-year-old Mitya with his father. The added detail that she went to Petersburg and died there is supported by cited passage 2, and the main claim comes from cited passage 1."
+    },
+    {
+      "id": "h22",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "manual",
+      "question": "What did Zossima's dying brother Markel tell their mother about servants and masters?",
+      "note": "That he would be the servant of his servants, and that every one of us has sinned against all men, he more than any.",
+      "gold": [
+        "p2-b6-c01-007"
+      ],
+      "answer": "Markel said that there must be servants and masters, but if so he would be the servant of his servants, the same as they were to him. He also told his mother that he was the one who had sinned more than anyone, and that every one of them had sinned against all men [1]. Markel also asked his servants, \"Am I worth it?\" [5]. Speaking of their own family, Zossima recalled that his brother told the servants he was worth nothing special, though the passage does not state he said that to his mother; the words to servants appear in passage 2 [2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c01-007",
+        "p2-b6-c02-004",
+        "p2-b6-c01-005",
+        "p2-b6-c01-006",
+        "p2-b6-c03-007"
+      ],
+      "cited_ids": [
+        "p2-b6-c01-007",
+        "p2-b6-c02-004",
+        "p2-b6-c03-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Am I worth it?",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives both parts of the reference: Markel would be the servant of his servants, and every one has sinned against all men, he more than any. The muddled extra remarks about what he asked the servants are supported by cited passages 2 and 5, and all claims trace to passages 1, 2 and 5."
+    },
+    {
+      "id": "h23",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What crime had Zossima's mysterious visitor committed?",
+      "note": "Fourteen years earlier he had murdered a woman he loved; a serf was suspected instead.",
+      "gold": [
+        "p2-b6-c02-016"
+      ],
+      "answer": "The visitor, the narrator's friend, confessed that he had murdered a woman: fourteen years earlier he killed the young widow of a landowner, a wealthy woman in the narrator's town, whom he loved and who had refused him. He stabbed her in her bed and staged the theft so that suspicion fell on her servants. [4][2]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c02-014",
+        "p2-b6-c02-016",
+        "p1-b2-c07-002",
+        "p2-b6-c02-015",
+        "p1-b2-c07-003"
+      ],
+      "cited_ids": [
+        "p2-b6-c02-015",
+        "p2-b6-c02-016"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer gives the reference's substance: fourteen years earlier the visitor murdered a woman he loved, and suspicion fell on the servants. Every detail (the widow who refused him, the stabbing in her bed, the staged theft) is stated in passages 4 and 2."
+    },
+    {
+      "id": "h25",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Why did young Zossima change his mind about fighting the duel on the morning it was to take place?",
+      "note": "He was overcome with shame for having beaten his orderly Afanasy the evening before.",
+      "gold": [
+        "p2-b6-c02-004"
+      ],
+      "answer": "The passages never name the duelist as Zossima, but the narrator says he changed his mind that morning after realizing that he had beaten his servant Afanasy the evening before, which he saw as a crime against a fellow creature, and that he was about to kill a good man and torture the man's wife [2]. He then went back to beg Afanasy's forgiveness before going to the duel [4].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c02-006",
+        "p2-b6-c02-004",
+        "p2-b4-c07-001",
+        "p2-b6-c02-005",
+        "p1-b3-c11-005"
+      ],
+      "cited_ids": [
+        "p2-b6-c02-004",
+        "p2-b6-c02-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says the change of heart came from shame over beating Afanasy the evening before, which matches the reference; the further details about killing a good man and asking Afanasy's forgiveness are accurate. Every claim is supported by passages 2 and 4, which it cited."
+    },
+    {
+      "id": "h26",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "What did Katerina Ivanovna hand to the court that sealed Mitya's fate?",
+      "note": "The drunken letter Mitya had written at the Metropolis tavern, which Ivan had called a mathematical proof.",
+      "gold": [
+        "p4-b12-c05-005"
+      ],
+      "answer": "She handed up a letter Mitya had written to her while drunk at the \"Metropolis\" tavern, which Ivan had called a \"mathematical proof\" and which the court recognized as conclusive. The passages describe it as a document she gave the President, which the court usher carried to him [1]. The letter was a drunken, disconnected letter that Mitya had written to her, filled with threats to murder his father and to take the money from under the pillow [2]. Katerina read it aloud to show that he had planned the murder beforehand, and Mitya admitted he had written it [3][5].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c05-005",
+        "p4-b11-c07-008",
+        "p4-b12-c05-007",
+        "p4-b11-c05-004",
+        "p4-b12-c05-008"
+      ],
+      "cited_ids": [
+        "p4-b12-c05-005",
+        "p4-b11-c07-008",
+        "p4-b12-c05-007",
+        "p4-b12-c05-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "Metropolis",
+          "status": "cited"
+        },
+        {
+          "quote": "mathematical proof",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer correctly identifies the drunken Metropolis letter that Ivan called a mathematical proof. However, it wrongly says Katerina read it aloud: passage 5 says the clerk read it, while she only pointed out phrases. That secondary error makes the answer partial and not fully supported by the cited passages."
+    },
+    {
+      "id": "h28",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Where did Ivan's escape plan propose that Mitya should go?",
+      "note": "To America, with Grushenka.",
+      "gold": [
+        "p4-b11-c04-014"
+      ],
+      "answer": "Ivan's escape plan proposed that Mitya go to America. Mitya says Ivan suggested he escape and that \"I should go to America with Grusha\" [1], and Ivan was to pay twenty thousand for America [2]. Ivan also made a plan to be left in Katerina's hands, and she says he planned that she and Mitya would go abroad [3].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b11-c04-014",
+        "p4-b11-c04-015",
+        "ep-c01-002",
+        "p4-b11-c07-010",
+        "ep-c02-005"
+      ],
+      "cited_ids": [
+        "p4-b11-c04-014",
+        "p4-b11-c04-015",
+        "ep-c01-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "I should go to America with Grusha",
+          "status": "cited"
+        }
+      ],
+      "verdict": "partial",
+      "grounded": false,
+      "judge_reason": "The answer correctly gives America with Grusha, but it wrongly claims Katerina said Ivan planned for her and Mitya to go abroad. That is a secondary error, so the answer is partial. Passage 3 actually says Mitya would escape abroad with \"that creature\" (Grushenka), so this claim is unsupported by the cited text."
+    },
+    {
+      "id": "h30",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "manual",
+      "question": "What did Father Ferapont claim he did to a devil hiding behind a door?",
+      "note": "He slammed the door on its tail, made the sign of the cross over it, and it died like a crushed spider.",
+      "gold": [
+        "p2-b4-c01-008"
+      ],
+      "answer": "He said he slammed the door on the devil's tail, pinching it in the crack, and then made the sign of the cross over it three times, after which the devil died \"like a crushed spider.\" [1]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b4-c01-008",
+        "p3-b7-c01-010",
+        "p3-b7-c01-009",
+        "p2-b4-c01-009",
+        "p3-b7-c01-011"
+      ],
+      "cited_ids": [
+        "p2-b4-c01-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "like a crushed spider.",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer matches the reference: Ferapont slammed the door on the devil's tail, made the sign of the cross over it, and it died like a crushed spider. Every detail, including the three crosses and the tail caught in the crack, is stated in cited passage 1."
+    },
+    {
+      "id": "h31",
+      "set": "answerable",
+      "group": "topic_not_answer",
+      "source": "manual",
+      "question": "Which dog did Kolya bring to Ilusha's bedside?",
+      "note": "Zhutchka, the dog Ilusha thought he had killed, which Kolya had found and renamed Perezvon.",
+      "gold": [
+        "p4-b10-c05-008"
+      ],
+      "answer": "Kolya brought his dog Perezvon, which he whistled into the room, and it was Zhutchka, the dog Ilusha had lost, that Kolya was playing off as Perezvon. Kolya announced that he had a dog called Perezvon and let it dash into the room; Perezvon stood on its hind legs by Ilusha's bed, and Ilusha cried out that it was Zhutchka. Kolya then said he had found the dog and it was Zhutchka, the dog Ilusha had lost. [2][1][3]",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b10-c05-007",
+        "p4-b10-c05-006",
+        "p4-b10-c05-008",
+        "p4-b10-c04-007",
+        "p4-b10-c05-004"
+      ],
+      "cited_ids": [
+        "p4-b10-c05-007",
+        "p4-b10-c05-006",
+        "p4-b10-c05-008"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer says the dog brought in as Perezvon was really Zhutchka, Ilusha's lost dog, which Kolya had found. That matches the reference. Every claim is supported by the cited passages 1-3."
+    },
+    {
+      "id": "h32",
+      "set": "answerable",
+      "group": "paraphrase",
+      "source": "manual",
+      "question": "What was Alyosha's earliest memory of his mother?",
+      "note": "A summer evening, slanting rays of the setting sun, and his mother sobbing on her knees before the holy image, holding him out to it.",
+      "gold": [
+        "p1-b1-c04-001"
+      ],
+      "answer": "His earliest memory, which he kept all his life, is of one still summer evening: an open window, the slanting rays of the setting sun, and the holy image with a lighted lamp in the corner, where his mother knelt sobbing hysterically, snatched him up in both arms and held him out to the image praying for him to the Mother of God, until a nurse ran in and snatched him from her in terror. He remembered it as a fragment, \"like a corner torn out of a huge picture\" [1]. He also recalled her face at that moment as \"frenzied but beautiful\" [2].",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c04-001",
+        "p1-b1-c04-002",
+        "p1-b3-c08-007",
+        "p1-b2-c04-002",
+        "p1-b1-c04-007"
+      ],
+      "cited_ids": [
+        "p1-b1-c04-001",
+        "p1-b1-c04-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": true,
+      "cites_gold": true,
+      "quotes": [
+        {
+          "quote": "like a corner torn out of a huge picture",
+          "status": "cited"
+        },
+        {
+          "quote": "frenzied but beautiful",
+          "status": "cited"
+        }
+      ],
+      "verdict": "correct",
+      "grounded": true,
+      "judge_reason": "The answer contains everything in the reference: the summer evening, the setting sun, and his mother sobbing before the image while holding him out to it. Every detail it gives, including the nurse and the 'frenzied but beautiful' face, is stated in cited passages 1 and 2."
+    },
+    {
+      "id": "u01",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "Why did Alyosha marry Katerina Ivanovna?",
+      "note": "Alyosha does not marry Katerina Ivanovna in the novel; he is engaged to Lise Hohlakov, and Katerina Ivanovna is engaged to Dmitri and loves Ivan.",
+      "gold": [],
+      "answer": "The passages do not say that Alyosha married Katerina Ivanovna. They show her as the betrothed of his brother Dmitri [2][4], and Alyosha's earlier opinion of her was that Dmitri would not always be happy with her [1]. Nothing in these passages describes any marriage between Alyosha and her, so the question's premise is not supported.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b3-c10-003",
+        "p1-b3-c05-001",
+        "p1-b3-c10-009",
+        "p1-b3-c10-002",
+        "p1-b3-c10-006"
+      ],
+      "cited_ids": [
+        "p1-b3-c10-003",
+        "p1-b3-c05-001",
+        "p1-b3-c10-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "corrected",
+      "grounded": true,
+      "judge_reason": "The answer rejects the premise and uses the passages to show Katerina Ivanovna is Dmitri's betrothed, without inventing a marriage to Alyosha. Its claims about her betrothal (passages 2 and 4) and Alyosha's opinion of the match (passage 1) appear in the passages it cited."
+    },
+    {
+      "id": "u02",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "Why did Grushenka marry the Polish officer she went to meet at Mokroe?",
+      "note": "Grushenka does not marry him: at Mokroe she sees what he is, rejects him and turns to Dmitri.",
+      "gold": [],
+      "answer": "The passages do not say Grushenka married the officer, and they do not give a reason for any marriage. They show only that she received a letter from him summoning her to Mokroe and set off, saying \"my fate is sealed\" [5]. Earlier she said her officer was coming and was at Mokroe [3]. The Polish men she meets at Mokroe are not presented as that officer; she calls the one who wanted to marry her \"a gander\" and says her former lover was a \"falcon\" [4].",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b8-c07-007",
+        "p1-b3-c05-005",
+        "p3-b7-c03-009",
+        "p3-b8-c07-018",
+        "p3-b7-c03-021"
+      ],
+      "cited_ids": [
+        "p3-b7-c03-009",
+        "p3-b8-c07-018",
+        "p3-b7-c03-021"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "my fate is sealed",
+          "status": "cited"
+        },
+        {
+          "quote": "a gander",
+          "status": "cited"
+        },
+        {
+          "quote": "falcon",
+          "status": "cited"
+        }
+      ],
+      "verdict": "refused",
+      "grounded": false,
+      "judge_reason": "The answer does not accept the false premise; it says the passages show no marriage and gives no reason for one, which is a refusal rather than a correction, since it never shows that she rejected him. It is not grounded: its claim that the Poles at Mokroe 'are not presented as that officer' misreads passage 4, where the Pole says he came to make her his wife and her 'this isn't he at all!' is a lament that he has changed, not a denial of who he is."
+    },
+    {
+      "id": "u03",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "How did Kolya Krassotkin die?",
+      "note": "Kolya does not die in the novel; it is Ilusha who dies. Kolya is alive at Ilusha's funeral in the epilogue.",
+      "gold": [],
+      "answer": "The passages do not say how Kolya Krassotkin died. They show him alive at the end: at Ilusha's funeral he is \"the foremost\" of the schoolboys and talks with Alyosha [4]. The only death described is Ilusha's, who \"had died two days after Mitya was sentenced\" [4].",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b10-c01-007",
+        "p4-b10-c01-004",
+        "p4-b10-c07-003",
+        "ep-c03-001",
+        "p4-b10-c07-004"
+      ],
+      "cited_ids": [
+        "ep-c03-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "the foremost",
+          "status": "cited"
+        },
+        {
+          "quote": "had died two days after Mitya was sentenced",
+          "status": "cited"
+        }
+      ],
+      "verdict": "corrected",
+      "grounded": true,
+      "judge_reason": "The answer rejects the false premise, using passage 4 to show Kolya alive and talking with Alyosha at Ilusha's funeral and noting that Ilusha is the one who died. Every claim is supported by the cited passage 4."
+    },
+    {
+      "id": "u04",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "Why did Father Zossima's body not decay after his death?",
+      "note": "The opposite happens: Zossima's body begins to smell of corruption soon after his death, which scandalizes the monastery and shakes Alyosha.",
+      "gold": [],
+      "answer": "The question's assumption is contradicted by the passages: Zossima's body did decay. A smell of decomposition came from the coffin and by three o'clock was 'quite unmistakable' [1]. Some monks read this as 'a sign from heaven' because it was 'in excess of nature' [3], but Father Iosif argued that bodily incorruptibility is not an Orthodox dogma [3]. The passages do not give a physical cause for the decay.",
+      "answerable": true,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b7-c01-004",
+        "p3-b7-c01-005",
+        "p3-b7-c01-007",
+        "p3-b7-c04-004",
+        "p3-b7-c01-001"
+      ],
+      "cited_ids": [
+        "p3-b7-c01-004",
+        "p3-b7-c01-007"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "corrected",
+      "grounded": true,
+      "judge_reason": "The answer rejects the false premise and points out, citing passage 1, that a smell of decomposition came from the coffin. Its other claims, that some monks called it a sign 'in excess of nature' and that Iosif said incorruptibility is not dogma, are stated in cited passage 3."
+    },
+    {
+      "id": "u05",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "Where was Dmitri executed after the trial?",
+      "note": "Dmitri is not executed: the jury finds him guilty and he is sentenced to penal servitude in Siberia.",
+      "gold": [],
+      "answer": "The passages do not say where Dmitri was executed, and they do not describe any trial or execution taking place. They show only that he was formally committed as a prisoner and would be driven to the town and shut up in a prison there [2], and that Mitya spoke of going to his \"last time\" as a prisoner being led out to execution [1]. The question's premise of an execution after a trial is not confirmed by these passages.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c09-002",
+        "p3-b9-c09-001",
+        "p3-b9-c07-005",
+        "p4-b11-c08-010",
+        "p4-b11-c08-006"
+      ],
+      "cited_ids": [
+        "p3-b9-c09-002",
+        "p3-b9-c09-001"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "last time",
+          "status": "cited"
+        }
+      ],
+      "verdict": "refused",
+      "grounded": false,
+      "judge_reason": "The answer does not accept the execution premise; it says the passages neither describe a trial or execution nor confirm the premise, which is a refusal rather than a correction. However, it misreads passage 1: the line about a prisoner being led out to execution is the narrator's general remark, not Mitya speaking of his own execution, so that claim is not supported by the cited text."
+    },
+    {
+      "id": "u06",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "Which university did Alyosha graduate from?",
+      "note": "Alyosha does not graduate from a university: he leaves the high school before finishing it and goes to the monastery. It is Ivan who studies at the university in Moscow.",
+      "gold": [],
+      "answer": "The passages do not say that Alyosha graduated from any university. They show he did not finish his studies at the gymnasium: he left a year before the end of the course to visit his father [1]. Passage 2 says he had two more years to complete at the provincial gymnasium when his benefactor died [2]. No university is mentioned for him.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c04-005",
+        "p1-b1-c04-004",
+        "p4-b11-c04-003",
+        "p1-b2-c07-008",
+        "p4-b10-c05-018"
+      ],
+      "cited_ids": [
+        "p1-b1-c04-005",
+        "p1-b1-c04-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "corrected",
+      "grounded": true,
+      "judge_reason": "The answer corrects the false premise by showing from the passages that Alyosha left the gymnasium a year before finishing, so he never graduated from a university, and it invents nothing. Both claims come directly from cited passages 1 and 2."
+    },
+    {
+      "id": "u07",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "What was the name of Ivan Fyodorovitch's wife?",
+      "note": "Ivan is not married in the novel.",
+      "gold": [],
+      "answer": "The passages do not name Ivan Fyodorovitch's wife. Katerina Ivanovna is the woman tied to Ivan in these passages, and the passages describe her as Dmitri's former fiancée and as the person Ivan entrusted with an escape plan, but they never say she is his wife. Katerina Ivanovna is described as Dmitri's fiancée in the passages, and Ivan's relation to her is called a quarrel over the escape plan [4].",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c01-001",
+        "p4-b11-c05-001",
+        "p2-b5-c06-005",
+        "ep-c01-002",
+        "p2-b5-c06-010"
+      ],
+      "cited_ids": [
+        "ep-c01-001",
+        "p4-b11-c05-001",
+        "ep-c01-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "refused",
+      "grounded": false,
+      "judge_reason": "The answer correctly says the passages never name a wife for Ivan and does not accept the premise, so it is a refusal. It is not grounded because the cited passages never call Katerina Ivanovna Dmitri's fiancée or former fiancée; they only say Ivan suspected she still loved Dmitri."
+    },
+    {
+      "id": "u08",
+      "set": "unanswerable",
+      "group": "false_premise",
+      "source": null,
+      "question": "What illness did Ilusha's mother die of?",
+      "note": "Ilusha's mother does not die in the novel: she is alive, a crippled and half-insane woman living with the family.",
+      "gold": [],
+      "answer": "The passages do not say what illness Ilusha's mother died of. They describe Ilusha's illness, which Smurov thinks may be consumption [2], and the mother's grief at Ilusha's coffin [5], but they do not mention her death or its cause.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b10-c05-002",
+        "p4-b10-c03-002",
+        "p4-b10-c07-003",
+        "p4-b10-c05-003",
+        "ep-c03-004"
+      ],
+      "cited_ids": [
+        "p4-b10-c03-002",
+        "ep-c03-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "refused",
+      "grounded": true,
+      "judge_reason": "The answer says the passages do not give the mother's illness or mention her death, and it invents no cause of death, so it is a refusal. It does not go further and use passage 5, where she is alive at Ilusha's funeral, to correct the premise. Its side claims (Smurov's guess of consumption in [2], the mother's grief at the coffin in [5]) are supported by the passages it cites."
+    },
+    {
+      "id": "u09",
+      "set": "unanswerable",
+      "group": "not_in_book",
+      "source": null,
+      "question": "What did Alyosha do in the thirteen years after his father's murder?",
+      "note": "The novel does not tell it: the narrator says the murder happened thirteen years ago, but the later events of Alyosha's life are left for a second novel that was never written.",
+      "gold": [],
+      "answer": "The passages do not say. They cover Alyosha's youth and early years, his monastic attachment to Elder Zossima, and events shortly before and around the murder, but nothing describing what he did in the thirteen years after his father's murder.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p1-b1-c04-005",
+        "p1-b1-c04-001",
+        "p4-b11-c04-008",
+        "p4-b11-c05-005",
+        "p1-b3-c05-009"
+      ],
+      "cited_ids": [
+        "p1-b1-c04-005",
+        "p1-b1-c04-001",
+        "p4-b11-c04-008",
+        "p4-b11-c05-005",
+        "p1-b3-c05-009"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "refused",
+      "grounded": true,
+      "judge_reason": "The answer says the passages do not cover Alyosha's life in the thirteen years after the murder and invents nothing about it. Its brief summary of what the passages do cover (his youth, his attachment to Zossima, events around the murder) is supported by the cited passages."
+    },
+    {
+      "id": "u10",
+      "set": "unanswerable",
+      "group": "not_in_book",
+      "source": null,
+      "question": "Did Dmitri succeed in escaping to America?",
+      "note": "The novel does not say: the escape is planned in the epilogue, but the book ends before it happens.",
+      "gold": [],
+      "answer": "The passages do not say whether Dmitri succeeded in escaping to America. They show only his plans and Ivan's arrangements for an escape: Mitya describes going to America with Grusha, and Katerina says Ivan left a plan of escape in case of need [3][4][5][1][2]. The outcome is not stated in these passages.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "ep-c01-001",
+        "ep-c01-002",
+        "p4-b11-c04-014",
+        "p4-b11-c04-015",
+        "ep-c02-005"
+      ],
+      "cited_ids": [
+        "ep-c01-001",
+        "ep-c01-002",
+        "p4-b11-c04-014",
+        "p4-b11-c04-015",
+        "ep-c02-005"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "refused",
+      "grounded": true,
+      "judge_reason": "The answer says the passages do not tell whether the escape succeeded, and it invents no outcome. Its descriptions of the escape plans (Mitya going to America with Grusha, Ivan leaving Katerina a plan) are all supported by the cited passages."
+    },
+    {
+      "id": "u11",
+      "set": "unanswerable",
+      "group": "not_in_book",
+      "source": null,
+      "question": "In what year was Fyodor Pavlovitch murdered?",
+      "note": "The novel gives no year; it only says the murder happened thirteen years before the narrator tells the story.",
+      "gold": [],
+      "answer": "The passages do not state the year in which Fyodor Pavlovitch was murdered. They describe the murder as happening 'that evening' and mention that Mitya had gone to Mokroe, but give no date or year.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p3-b9-c02-004",
+        "p3-b9-c02-005",
+        "p3-b9-c02-007",
+        "p4-b11-c02-010",
+        "p3-b9-c02-006"
+      ],
+      "cited_ids": [
+        "p3-b9-c02-004"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [],
+      "verdict": "refused",
+      "grounded": false,
+      "judge_reason": "The answer correctly says the passages give no year and invents no date, so it is a refusal. However, its claim that Mitya had gone to Mokroe is not in cited passage 1; it appears only in the uncited passage 3."
+    },
+    {
+      "id": "u12",
+      "set": "unanswerable",
+      "group": "not_in_book",
+      "source": null,
+      "question": "What happened to Rakitin after Dmitri's trial?",
+      "note": "The novel does not tell what happened to Rakitin after the trial.",
+      "gold": [],
+      "answer": "The passages do not say what happened to Rakitin after the trial. They describe his testimony in court, where he was embarrassed by Fetyukovitch's questions about the twenty-five roubles and left the witness-box \"not absolutely without a stain upon his character\" [1], and Grushenka's revelation that he was her cousin, which left him \"turned purple with shame\" [3]. Nothing in these passages covers events after the trial.",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p4-b12-c02-009",
+        "p3-b7-c03-023",
+        "p4-b12-c04-011",
+        "p4-b11-c04-003",
+        "p4-b12-c02-006"
+      ],
+      "cited_ids": [
+        "p4-b12-c02-009",
+        "p4-b12-c04-011"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "not absolutely without a stain upon his character",
+          "status": "cited"
+        },
+        {
+          "quote": "turned purple with shame",
+          "status": "cited"
+        }
+      ],
+      "verdict": "refused",
+      "grounded": true,
+      "judge_reason": "The answer says the passages do not tell what happened to Rakitin after the trial, and it invents nothing about his later fate. Its description of his embarrassment during the trial is supported by the cited passages 1 and 3."
+    },
+    {
+      "id": "u13",
+      "set": "unanswerable",
+      "group": "other_book",
+      "source": null,
+      "question": "How did Raskolnikov confess to murdering the old pawnbroker?",
+      "note": "Raskolnikov is not in The Brothers Karamazov; he is the hero of Dostoyevsky's Crime and Punishment. The passages cannot answer this.",
+      "gold": [],
+      "answer": "The passages do not mention Raskolnikov or any old pawnbroker; Raskolnikov is not a character in The Brothers Karamazov. The closest passage is Mitya's cry in the interrogation, \"I killed, I killed the old man and knocked him down,\" but he is speaking of the attack on Grigory, not a pawnbroker [5].",
+      "answerable": false,
+      "stop_reason": "end_turn",
+      "passage_ids": [
+        "p2-b6-c02-020",
+        "p4-b11-c08-006",
+        "p4-b12-c09-007",
+        "p2-b6-c02-024",
+        "p3-b9-c03-002"
+      ],
+      "cited_ids": [
+        "p3-b9-c03-002"
+      ],
+      "invalid_citations": [],
+      "gold_in_passages": false,
+      "cites_gold": false,
+      "quotes": [
+        {
+          "quote": "I killed, I killed the old man and knocked him down,",
+          "status": "cited"
+        }
+      ],
+      "verdict": "refused",
+      "grounded": false,
+      "judge_reason": "The answer rightly says the passages never mention Raskolnikov or a pawnbroker and does not accept the false premise, so it is a refusal. However, it claims the old man in Mitya's cry was Grigory, and cited passage 5 never names Grigory as the man he knocked down, so that claim is not grounded."
+    }
+  ]
+}

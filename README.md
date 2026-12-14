@@ -4,7 +4,7 @@ Retrieval-augmented generation (RAG) over Fyodor Dostoevsky's *The Brothers Kara
 
 Ask questions about the novel and get answers grounded in passages retrieved from the text.
 
-> Status: all five steps work end to end, with evals for retrieval and for generation.
+> Status: all five steps work end to end, with evals for retrieval and for generation, and a web UI that streams the answer and shows the trace of every step.
 
 ## Stack
 
@@ -13,7 +13,8 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | Language / tooling | Python 3.12, [uv](https://docs.astral.sh/uv/) |
 | Vector store | PostgreSQL 17 + [pgvector](https://github.com/pgvector/pgvector) (Docker) |
 | Embeddings / reranking | [Voyage AI](https://www.voyageai.com/): `voyage-4` (1024 dims), `rerank-2.5` |
-| Generation | Claude via the [Anthropic API](https://docs.anthropic.com/) |
+| Generation | Claude Sonnet 5.5 via the [Anthropic API](https://docs.anthropic.com/), streamed |
+| UI | Python's `http.server`, Server-Sent Events, one HTML page (no extra dependencies) |
 | Config | `.env` via python-dotenv |
 
 ## Pipeline
@@ -24,7 +25,8 @@ Ask questions about the novel and get answers grounded in passages retrieved fro
 | 2 | `src/chunk.py` | Split chapters into overlapping chunks with metadata (part / book / chapter) |
 | 3 | `src/embed.py` | Embed chunks with Voyage AI and store them in pgvector |
 | 4 | `src/retrieve.py` | Fetch the chunks most relevant to the question: vector search, reranked by Voyage (see [Retrieval evals](#retrieval-evals)) |
-| 5 | `src/generate.py` | Answer with Claude (`claude-opus-5-5`) from the top 5 chunks only, citing them; say so when they do not contain the answer. Every quote in the answer is checked against the cited chunks (`quotes_verified`) (see [Generation evals](#generation-evals)) |
+| 5 | `src/generate.py` | Answer with Claude (`claude-sonnet-5-5`) from the top 5 chunks only, citing them; say so when they do not contain the answer. Every quote in the answer is checked against the cited chunks (`quotes_verified`) (see [Generation evals](#generation-evals)) |
+| UI | `src/app.py`, `src/app.html` | Ask in the browser; the answer streams in, with the trace: time and tokens of each step, all rerank candidates with their scores, the passages and the quote check |
 
 The Footnotes section is not chunked yet.
 
@@ -36,10 +38,10 @@ Before building generation we measured how well each retrieval mode finds the pa
 
 | Mode | How it ranks |
 |---|---|
-| `vector` | Cosine similarity of Voyage embeddings (pgvector HNSW), top 50 |
+| `vector` | Cosine similarity of Voyage embeddings (pgvector HNSW), top 30 (50 before step 10) |
 | `hybrid` | `vector` + Postgres full-text search (any word of the question, `ts_rank_cd`), merged with Reciprocal Rank Fusion |
-| `hybrid+rerank` | Top 50 of `hybrid`, reordered by Voyage `rerank-2.5` |
-| `vector+rerank` | Top 50 of `vector`, reordered by Voyage `rerank-2.5` — **default** |
+| `hybrid+rerank` | Top 30 of `hybrid`, reordered by Voyage `rerank-2.5` |
+| `vector+rerank` | Top 30 of `vector`, reordered by Voyage `rerank-2.5` — **default** |
 
 ### Question set
 
@@ -59,9 +61,9 @@ Before building generation we measured how well each retrieval mode finds the pa
 
 ### Metrics
 
-For each question we take the rank of the first gold chunk in the mode's top 50.
+For each question we take the rank of the first gold chunk in the mode's candidate list (`TOP_N`: 30, 50 before step 10).
 
-- **recall@k** — share of questions with a gold chunk in the top k. recall@5 matters most: about five chunks will go to the model as context. recall@50 is the ceiling for reranking, which can only reorder its 50 candidates.
+- **recall@k** — share of questions with a gold chunk in the top k. recall@5 matters most: about five chunks will go to the model as context. recall@`TOP_N` is the ceiling for reranking, which can only reorder its candidates.
 - **MRR@10** — mean of 1 / rank (1 for first place, 0.5 for second, 0 below 10th): how high the answer is, not only whether it is there.
 
 ### Running
@@ -114,6 +116,8 @@ recall@5: vector 0.729, hybrid 0.600, hybrid+rerank 0.943, vector+rerank 0.957.
 | hybrid | 0.386 | 0.600 | 0.729 | 0.971 | 0.478 | 0.318 | 0.407 |
 | hybrid+rerank | 0.771 | 0.957 | 0.957 | 0.971 | 0.856 | 0.864 | 0.889 |
 | **vector+rerank** | 0.771 | 0.971 | 0.971 | 0.986 | 0.856 | 0.909 | 0.926 |
+
+**10. Fewer rerank candidates: 50 → 30** (`2026-12-14_1456.json`), to make reranking cheaper and faster (about 17k instead of 28k tokens per question). vector+rerank recall@5 0.971 → 0.957: h07 drops from rank 5 to 23. Its best gold chunk comes from below rank 40 of vector search, so 40 candidates lose it too (recall@5 0.957). The pre-check that every first gold chunk is in the vector top 30 was not enough: with several gold chunks, the one the reranker prefers may rank lower. 30 was kept for speed; going back to 50 is a one-line change in `src/retrieve.py`.
 
 ### Decision and limits
 
@@ -175,12 +179,48 @@ Answers and verdicts are cached in `evals/cache/` by a hash of the model, prompt
 - Quotes: 235 of 236 verbatim in a cited passage. The one exception joins a line the narrator interrupts ("Ivan," said Mitya suddenly, "suggests…") without an ellipsis.
 - No invalid citation numbers and no answer without citations.
 
+**3. Haiku instead of Opus** (`gen_2026-12-14_1459.json`, 30 rerank candidates), for cost and speed. Same prompt, same judge (Opus):
+
+| | Opus 5.5 (`gen_…_1403`) | Haiku 5.5 (`gen_…_1459`) | Sonnet 5.5 (`gen_…_1510`) |
+|---|---|---|---|
+| answerable: correct / partial / incorrect / no answer | 67 / 2 / 0 / 1 | 58 / 9 / 1 / 2 | 66 / 2 / 0 / 2 |
+| correct when gold is among the passages | 67 of 68 | 58 of 67 | 66 of 67 |
+| `topic_not_answer`: correct | 20 of 22 | 11 of 22 | 18 of 22 |
+| grounded: answerable / unanswerable | 69 of 70 / 12 of 13 | 62 of 70 / 8 of 13 | 70 of 70 / 13 of 13 |
+| unanswerable: refused / corrected / invented | 7 / 6 / 0 | 9 / 4 / 0 | 7 / 6 / 0 |
+| quotes verbatim in a cited passage | 235 of 236 | 72 of 72 | 76 of 76 |
+| Claude cost per question | ≈ $0.022 | ≈ $0.0006 | ≈ $0.011 |
+
+Haiku and Sonnet ran with 30 rerank candidates, Opus with 50, so h07 is among the passages only for Opus.
+
+- Haiku is about 40 times cheaper, still invents nothing on unanswerable questions, and quotes exactly (though three times less often).
+- It is as good on `keyword` and `paraphrase` questions, but much weaker on `topic_not_answer`, where the answer has to be put together from dialogue: it attributes words to the wrong speaker (Smerdyakov's confession to Ivan in h01, the defence counsel as "Ivan's informant" in h03), adds wrong side claims, and calls a question unsettled when the passages answer it (h01, h13). These errors are what lowers "grounded".
+- One more miss (h07) comes from the 30 rerank candidates, not from Haiku.
+
+**4. Sonnet: the default** (`gen_2026-12-14_1510.json`, effort medium). Half the price of Opus and as good: 66 of 67 correct when the answer is among the passages, every answer grounded, nothing invented. Of its four misses, three are retrieval misses (h05, h07, h12; it says what the passages lack) and one is partial (h13). In the UI a question takes about 3.5–4 s in all, the first text appears after about 2–2.5 s (Claude itself starts writing after about 1.2 s).
+
 ### What the numbers say
 
-- **Generation is no longer the bottleneck; retrieval is.** When the answer is among the passages, the model gets it right 67 times out of 68. The two misses left (h05, h12) are retrieval misses, and in both the model said what the passages lack instead of filling the gap from memory: the behaviour we want.
+- **With Opus or Sonnet, generation is no longer the bottleneck; retrieval is.** When the answer is among the passages, they get it right 67 of 68 and 66 of 67 times. With Haiku the bottleneck is generation again (58 of 67), on questions that need careful reading of dialogue. The two misses left (h05, h12) are retrieval misses, and in both the model said what the passages lack instead of filling the gap from memory: the behaviour we want.
 - **Refusing is reliable on this set: nothing invented in 13 unanswerable questions.** For a false premise the model usually corrects it from the passages ("he did not marry her; she rejected him") rather than only refusing; it then sometimes keeps `answerable` true, so the judge's verdict is the measure, not the flag.
 - **Memory still leaks into details.** The two ungrounded answers are small additions from knowing the novel: "their first interview after the murder" (q036) and "Zossima's story" for an unnamed passage (u13). Both are true, but not in the cited text.
 - **Limits.** The judge is the same model that answers, so it may share its blind spots; every answer it flagged in both runs was read by hand, and the verdicts held (the one wrong outcome, u03, came from a wrong note, not from the judge). Answers it passed were not all read. 13 unanswerable questions are enough to catch a systematic failure, not to estimate a rate.
+
+## Web UI
+
+```bash
+uv run python -m src.app              # http://127.0.0.1:8000
+uv run python -m src.app --port 8080
+```
+
+Type a question and press Enter. The answer streams in as Claude writes it; when it is done, citations become links to the passages, and badges show whether it was answered from the passages, how many quotes were verified, the time and the cost. Below it, the trace of the request:
+
+- a timeline of the steps: question embedding, vector search, rerank, Claude until the first text and to the end;
+- tokens, cost and settings of the generation, and the quote check;
+- the 5 passages given to Claude, cited ones open, with verified quotes highlighted;
+- all rerank candidates: rank after rerank, rank in vector search (and how far it moved), cosine similarity, rerank score, which went to Claude and which were cited.
+
+The server is local (127.0.0.1) and has no authentication. It runs the same steps as `src.generate.answer_question` but one by one, to time and report each.
 
 ## Data
 

@@ -12,6 +12,9 @@ the one done in code. An answer with a quote not found in its cited
 passages has quotes_verified=False. Claims without quotes are not
 checked here (evals/run_gen_evals.py has an LLM judge for that).
 
+Answers can be streamed: Claude replies in JSON, and AnswerStream pulls
+the text of the "answer" field out of it as it arrives (stream_answer).
+
 Usage:
     from src.generate import answer_question
     answer_question("Who tells the story of the Grand Inquisitor?")
@@ -23,9 +26,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import queue
 import re
 import sys
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
 from functools import cache
 from typing import Any
 
@@ -36,10 +41,27 @@ from src.retrieve import DEFAULT_MODE, MODES, Result, retrieve
 
 K = 5  # passages given to Claude
 
-MODEL = "claude-opus-5-5"
-EFFORT = "medium"
+# Sonnet: about half the price of Opus per question. Haiku was 40 times
+# cheaper but much weaker on questions answered in dialogue (see README,
+# generation evals).
+MODEL = "claude-sonnet-5-5"
+EFFORT = "medium"  # set explicitly: Sonnet's default is high
 MAX_TOKENS = 8000  # includes adaptive thinking
+
+# Server-side fallback on a refusal; Haiku has none, so it is only sent
+# for the models that support it (e.g. Opus as the evals judge).
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+FALLBACK_MODELS = frozenset({
+    "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5",
+    "claude-sonnet-5-5",
+})
+
+# USD per million tokens (input, output), for the cost shown in the UI.
+PRICES_PER_MTOK = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
 
 # Quote check. A quote is text in double quotes; "..." or "…" inside it
 # skips words. Quote marks are ignored when comparing, because a quote
@@ -98,6 +120,9 @@ Answer = dict[str, Any]  # {question, answer, answerable, citations, passages, .
 QuoteCheck = dict[str, str]  # {quote, status}
 ClaudeReply = tuple[dict[str, Any] | None, str, int, int]  # output, stop_reason, tokens in, out
 
+# Start of the "answer" string in Claude's JSON reply.
+ANSWER_START_RE = re.compile(r'"answer"\s*:\s*"')
+
 
 @cache
 def get_client() -> anthropic.Anthropic:
@@ -117,35 +142,123 @@ def build_prompt(question: str, passages: list[Result]) -> str:
     return USER_TEMPLATE.format(passages="\n\n".join(blocks), question=question)
 
 
+def request(
+    prompt: str, system: str, schema: dict[str, Any], effort: str, model: str
+) -> dict[str, Any]:
+    """Arguments of one Messages API request with JSON output."""
+    fallback = model in FALLBACK_MODELS
+    return {
+        "model": model,
+        "max_tokens": MAX_TOKENS,
+        "betas": [FALLBACK_BETA] if fallback else anthropic.omit,
+        "fallbacks": "default" if fallback else anthropic.omit,
+        "system": system,
+        "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+        "messages": [{"role": "user", "content": prompt}],
+    }
+
+
+def parse_reply(message: Any) -> ClaudeReply:
+    """(parsed output or None, stop_reason, input tokens, output tokens)."""
+    stop_reason = str(message.stop_reason)
+    tokens: tuple[int, int] = (message.usage.input_tokens, message.usage.output_tokens)
+    if stop_reason in ("refusal", "max_tokens"):
+        return None, stop_reason, *tokens
+    text = next((b.text for b in message.content if b.type == "text"), "")
+    return json.loads(text), stop_reason, *tokens
+
+
 def ask_claude(
     prompt: str,
     system: str = SYSTEM_PROMPT,
     schema: dict[str, Any] = OUTPUT_SCHEMA,
     effort: str = EFFORT,
+    model: str = MODEL,
 ) -> ClaudeReply:
-    """One request with JSON output. Returns (parsed output or None,
-    stop_reason, input tokens, output tokens). The evals judge reuses it
-    with its own system prompt and schema."""
-    response = with_retries(
-        lambda: get_client().beta.messages.create(
-            model=MODEL,
-            max_tokens=MAX_TOKENS,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-            system=system,
-            output_config={
-                "effort": effort,
-                "format": {"type": "json_schema", "schema": schema},
-            },
-            messages=[{"role": "user", "content": prompt}],
-        )
-    )
-    stop_reason = str(response.stop_reason)
-    tokens = (response.usage.input_tokens, response.usage.output_tokens)
-    if stop_reason in ("refusal", "max_tokens"):
-        return None, stop_reason, *tokens
-    text = next((b.text for b in response.content if b.type == "text"), "")
-    return json.loads(text), stop_reason, *tokens
+    """One request with JSON output. The evals judge reuses it with its own
+    system prompt, schema and model."""
+    args = request(prompt, system, schema, effort, model)
+    return parse_reply(with_retries(lambda: get_client().beta.messages.create(**args)))
+
+
+class AnswerStream:
+    """Pulls the text of the "answer" string out of a JSON reply streamed
+    in pieces. feed() returns the newly decoded characters."""
+
+    def __init__(self) -> None:
+        self.buffer = ""
+        self.start: int | None = None  # index after the opening quote
+        self.end: int | None = None  # index of the closing quote
+        self.sent = 0  # decoded characters already returned
+
+    def feed(self, piece: str) -> str:
+        self.buffer += piece
+        if self.start is None:
+            match = ANSWER_START_RE.search(self.buffer)
+            if match is None:
+                return ""
+            self.start = match.end()
+        if self.end is None:
+            self.end = closing_quote(self.buffer, self.start)
+        raw = self.buffer[self.start:self.end]
+        text = decode_json_prefix(raw)
+        new = text[self.sent:]
+        self.sent = len(text)
+        return new
+
+
+def closing_quote(text: str, start: int) -> int | None:
+    """Index of the first unescaped double quote at or after start."""
+    escaped = False
+    for i in range(start, len(text)):
+        if escaped:
+            escaped = False
+        elif text[i] == "\\":
+            escaped = True
+        elif text[i] == '"':
+            return i
+    return None
+
+
+def decode_json_prefix(raw: str) -> str:
+    """Decode the body of a JSON string that may end in a cut-off escape
+    (like \\u00): drop up to its last 6 characters until it parses."""
+    for cut in range(7):
+        try:
+            text: str = json.loads('"' + raw[: len(raw) - cut] + '"')
+        except json.JSONDecodeError:
+            continue
+        if text and "\ud800" <= text[-1] <= "\udbff":  # half of a surrogate pair
+            text = text[:-1]
+        return text
+    return ""
+
+
+def ask_claude_stream(
+    prompt: str, on_text: Callable[[str], None], model: str = MODEL
+) -> ClaudeReply:
+    """Like ask_claude, but streams: on_text gets each new piece of the
+    answer text. A retry after a mid-stream error would send the text again;
+    rate limits and overload errors come before the first piece."""
+    args = request(prompt, SYSTEM_PROMPT, OUTPUT_SCHEMA, EFFORT, model)
+
+    def run() -> Any:
+        answer = AnswerStream()
+        with get_client().beta.messages.stream(**args) as stream:
+            for piece in stream.text_stream:
+                if new := answer.feed(piece):
+                    on_text(new)
+            return stream.get_final_message()
+
+    return parse_reply(with_retries(run))
+
+
+def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float | None:
+    """Price of one request, if the model's price is known."""
+    if model not in PRICES_PER_MTOK:
+        return None
+    price_in, price_out = PRICES_PER_MTOK[model]
+    return (input_tokens * price_in + output_tokens * price_out) / 1_000_000
 
 
 def resolve_citations(numbers: list[int], passages: list[Result]) -> tuple[list[Result], list[int]]:
@@ -234,21 +347,53 @@ def answer_question(
     mode: str = DEFAULT_MODE,
     part: str | None = None,
     book: str | None = None,
+    on_text: Callable[[str], None] | None = None,
 ) -> Answer:
-    """Retrieve k passages and answer the question from them."""
+    """Retrieve k passages and answer the question from them. With on_text,
+    the answer is streamed to it as it is written."""
     passages = retrieve(question, k=k, mode=mode, part=part, book=book)
-    return answer_from_passages(question, passages)
+    if on_text is None:
+        return answer_from_passages(question, passages)
+    return answer_from_passages(
+        question, passages, ask=lambda prompt: ask_claude_stream(prompt, on_text)
+    )
+
+
+def stream_answer(question: str, passages: list[Result]) -> Iterator[str | Answer]:
+    """Answer from the given passages as a generator: str pieces of the
+    answer text while it is written, then the full Answer."""
+    pieces: queue.Queue[str | Answer | BaseException] = queue.Queue()
+
+    def work() -> None:
+        try:
+            ask: Callable[[str], ClaudeReply] = lambda prompt: ask_claude_stream(prompt, pieces.put)
+            pieces.put(answer_from_passages(question, passages, ask=ask))
+        except BaseException as error:  # handed to the caller's thread
+            pieces.put(error)
+
+    threading.Thread(target=work, daemon=True).start()
+    while True:
+        item = pieces.get()
+        if isinstance(item, BaseException):
+            raise item
+        yield item
+        if not isinstance(item, str):
+            return
 
 
 # --- CLI -------------------------------------------------------------------
 
 
-def print_answer(result: Answer) -> None:
-    print(f"Q: {result['question']}\n")
+def print_answer(result: Answer, streamed: bool = False) -> None:
+    """Everything about an answer; with streamed=True the question and the
+    answer text were already printed."""
+    if not streamed:
+        print(f"Q: {result['question']}\n")
     if result["answer"] is None:
         print(f"No answer: stop_reason {result['stop_reason']}")
     else:
-        print(result["answer"])
+        if not streamed:
+            print(result["answer"])
         print(f"\nanswerable: {result['answerable']}")
     cited = {c["n"] for c in result["citations"]}
     print("\nPassages (* = cited):")
@@ -264,8 +409,10 @@ def print_answer(result: Answer) -> None:
     if result["quotes"]:
         verified = sum(q["status"] == "cited" for q in result["quotes"])
         print(f"quotes verified: {verified}/{len(result['quotes'])}")
-    print(f"\nAnthropic tokens: input {result['input_tokens']:,}, "
-          f"output {result['output_tokens']:,}")
+    cost = cost_usd(MODEL, result["input_tokens"], result["output_tokens"])
+    cost_text = f", ${cost:.4f}" if cost is not None else ""
+    print(f"\n{MODEL} tokens: input {result['input_tokens']:,}, "
+          f"output {result['output_tokens']:,}{cost_text}")
 
 
 def main() -> int:
@@ -276,7 +423,14 @@ def main() -> int:
     parser.add_argument("--part", help='e.g. "Part II" or "Epilogue"')
     parser.add_argument("--book", help='e.g. "Book V"')
     args = parser.parse_args()
-    print_answer(answer_question(args.question, args.k, args.mode, args.part, args.book))
+    print(f"Q: {args.question}\n")
+
+    def show(piece: str) -> None:
+        print(piece, end="", flush=True)
+
+    result = answer_question(args.question, args.k, args.mode, args.part, args.book, on_text=show)
+    print()
+    print_answer(result, streamed=True)
     return 0
 
 
